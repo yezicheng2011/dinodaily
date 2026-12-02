@@ -127,21 +127,158 @@
       border-color: var(--fg);
     }
 
+
+    .country-picker {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .country-picker > input[type="hidden"] {
+      position: absolute;
+      width: 0;
+      height: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
     .country-select {
+      position: relative;
       font-family: inherit;
       font-size: 13px;
-      padding: 4px 6px;
+      line-height: 1.2;
+      padding: 4px 22px 4px 6px;
       border: 1.5px solid var(--border);
       background: var(--card-bg);
       color: var(--fg);
       border-radius: 4px;
       outline: none;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      appearance: none;
+      -webkit-appearance: none;
+      margin: 0;
+      min-width: 7.5em;
+      text-align: left;
     }
 
-    .country-select:focus {
+    .country-select:focus,
+    .country-select:focus-visible,
+    .country-picker.is-open .country-select {
       border-color: var(--fg);
     }
+
+    .country-select-caret {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      width: 0;
+      height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid var(--fg-muted);
+      pointer-events: none;
+      transform: translateY(-35%);
+    }
+
+    .country-listbox {
+      position: absolute;
+      z-index: 80;
+      top: calc(100% + 3px);
+      left: 0;
+      min-width: 100%;
+      margin: 0;
+      padding: 3px 0;
+      list-style: none;
+      border: 1.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--fg);
+      border-radius: 4px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+      max-height: min(320px, 70vh);
+      overflow-y: auto;
+    }
+
+    .country-listbox[hidden] {
+      display: none;
+    }
+
+    .country-option {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .country-option[aria-selected="true"] {
+      font-weight: 700;
+    }
+
+    .country-option.is-active,
+    .country-option:hover {
+      background: var(--highlight);
+    }
+
+    .flag-sprite {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+    }
+
+    .flag-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 12px;
+      width: 18px;
+      flex-shrink: 0;
+      overflow: hidden;
+      border-radius: 1px;
+      box-shadow: 0 0 0 1px rgba(83, 83, 83, 0.22);
+      background: var(--card-bg);
+      vertical-align: middle;
+      box-sizing: content-box;
+    }
+
+    .flag-icon-square {
+      width: 12px;
+    }
+
+    .flag-icon-wide {
+      width: 24px;
+    }
+
+    .flag-icon-us {
+      width: 23px;
+    }
+
+    .flag-icon svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .flag-badge {
+      display: inline-flex;
+      align-items: center;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    body.night-mode .flag-icon {
+      box-shadow: 0 0 0 1px rgba(232, 234, 237, 0.28);
+    }
+
 
     .game-wrapper:fullscreen {
       background: var(--bg);
@@ -153,9 +290,6 @@
       max-width: min(92vw, 960px);
     }
 
-    .flag-badge {
-      margin-right: 6px;
-    }
 
     .mode-bar {
       display: flex;
@@ -508,6 +642,23 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
+  <svg xmlns="http://www.w3.org/2000/svg" id="flag-sprite" class="flag-sprite" width="0" height="0" focusable="false" aria-hidden="true">
+    <symbol id="dd-flag-GLOBAL" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.15"/><ellipse cx="10" cy="10" rx="3" ry="7.5" fill="none" stroke="currentColor" stroke-width="1.05"/><path fill="none" stroke="currentColor" stroke-width="1.05" d="M 2.5,10 H 17.5 M 3.6,5.6 H 16.4 M 3.6,14.4 H 16.4"/></symbol>
+    <symbol id="dd-flag-US" viewBox="0 0 19 10"><rect width="19" height="10" fill="#fff"/><rect y="0" width="19" height="0.7692" fill="#B31942"/><rect y="1.5385" width="19" height="0.7692" fill="#B31942"/><rect y="3.0769" width="19" height="0.7692" fill="#B31942"/><rect y="4.6154" width="19" height="0.7692" fill="#B31942"/><rect y="6.1538" width="19" height="0.7692" fill="#B31942"/><rect y="7.6923" width="19" height="0.7692" fill="#B31942"/><rect y="9.2308" width="19" height="0.7692" fill="#B31942"/><rect width="7.6" height="5.3846" fill="#0A3161"/><path fill="#fff" d="M 0.6333,0.2305 0.7025,0.4433 0.9263,0.4433 0.7452,0.5748 0.8144,0.7876 0.6333,0.6561 0.4523,0.7876 0.5214,0.5748 0.3404,0.4433 0.5642,0.4433 Z"/><path fill="#fff" d="M 1.9,0.2305 1.9692,0.4433 2.1929,0.4433 2.0119,0.5748 2.081,0.7876 1.9,0.6561 1.719,0.7876 1.7881,0.5748 1.6071,0.4433 1.8308,0.4433 Z"/><path fill="#fff" d="M 3.1667,0.2305 3.2358,0.4433 3.4596,0.4433 3.2786,0.5748 3.3477,0.7876 3.1667,0.6561 2.9856,0.7876 3.0548,0.5748 2.8737,0.4433 3.0975,0.4433 Z"/><path fill="#fff" d="M 4.4333,0.2305 4.5025,0.4433 4.7263,0.4433 4.5452,0.5748 4.6144,0.7876 4.4333,0.6561 4.2523,0.7876 4.3214,0.5748 4.1404,0.4433 4.3642,0.4433 Z"/><path fill="#fff" d="M 5.7,0.2305 5.7692,0.4433 5.9929,0.4433 5.8119,0.5748 5.881,0.7876 5.7,0.6561 5.519,0.7876 5.5881,0.5748 5.4071,0.4433 5.6308,0.4433 Z"/><path fill="#fff" d="M 6.9667,0.2305 7.0358,0.4433 7.2596,0.4433 7.0786,0.5748 7.1477,0.7876 6.9667,0.6561 6.7856,0.7876 6.8548,0.5748 6.6737,0.4433 6.8975,0.4433 Z"/><path fill="#fff" d="M 1.2667,0.7689 1.3358,0.9817 1.5596,0.9817 1.3786,1.1133 1.4477,1.3261 1.2667,1.1946 1.0856,1.3261 1.1548,1.1133 0.9737,0.9817 1.1975,0.9817 Z"/><path fill="#fff" d="M 2.5333,0.7689 2.6025,0.9817 2.8263,0.9817 2.6452,1.1133 2.7144,1.3261 2.5333,1.1946 2.3523,1.3261 2.4214,1.1133 2.2404,0.9817 2.4642,0.9817 Z"/><path fill="#fff" d="M 3.8,0.7689 3.8692,0.9817 4.0929,0.9817 3.9119,1.1133 3.981,1.3261 3.8,1.1946 3.619,1.3261 3.6881,1.1133 3.5071,0.9817 3.7308,0.9817 Z"/><path fill="#fff" d="M 5.0667,0.7689 5.1358,0.9817 5.3596,0.9817 5.1786,1.1133 5.2477,1.3261 5.0667,1.1946 4.8856,1.3261 4.9548,1.1133 4.7737,0.9817 4.9975,0.9817 Z"/><path fill="#fff" d="M 6.3333,0.7689 6.4025,0.9817 6.6263,0.9817 6.4452,1.1133 6.5144,1.3261 6.3333,1.1946 6.1523,1.3261 6.2214,1.1133 6.0404,0.9817 6.2642,0.9817 Z"/><path fill="#fff" d="M 0.6333,1.3074 0.7025,1.5202 0.9263,1.5202 0.7452,1.6517 0.8144,1.8646 0.6333,1.733 0.4523,1.8646 0.5214,1.6517 0.3404,1.5202 0.5642,1.5202 Z"/><path fill="#fff" d="M 1.9,1.3074 1.9692,1.5202 2.1929,1.5202 2.0119,1.6517 2.081,1.8646 1.9,1.733 1.719,1.8646 1.7881,1.6517 1.6071,1.5202 1.8308,1.5202 Z"/><path fill="#fff" d="M 3.1667,1.3074 3.2358,1.5202 3.4596,1.5202 3.2786,1.6517 3.3477,1.8646 3.1667,1.733 2.9856,1.8646 3.0548,1.6517 2.8737,1.5202 3.0975,1.5202 Z"/><path fill="#fff" d="M 4.4333,1.3074 4.5025,1.5202 4.7263,1.5202 4.5452,1.6517 4.6144,1.8646 4.4333,1.733 4.2523,1.8646 4.3214,1.6517 4.1404,1.5202 4.3642,1.5202 Z"/><path fill="#fff" d="M 5.7,1.3074 5.7692,1.5202 5.9929,1.5202 5.8119,1.6517 5.881,1.8646 5.7,1.733 5.519,1.8646 5.5881,1.6517 5.4071,1.5202 5.6308,1.5202 Z"/><path fill="#fff" d="M 6.9667,1.3074 7.0358,1.5202 7.2596,1.5202 7.0786,1.6517 7.1477,1.8646 6.9667,1.733 6.7856,1.8646 6.8548,1.6517 6.6737,1.5202 6.8975,1.5202 Z"/><path fill="#fff" d="M 1.2667,1.8458 1.3358,2.0587 1.5596,2.0587 1.3786,2.1902 1.4477,2.403 1.2667,2.2715 1.0856,2.403 1.1548,2.1902 0.9737,2.0587 1.1975,2.0587 Z"/><path fill="#fff" d="M 2.5333,1.8458 2.6025,2.0587 2.8263,2.0587 2.6452,2.1902 2.7144,2.403 2.5333,2.2715 2.3523,2.403 2.4214,2.1902 2.2404,2.0587 2.4642,2.0587 Z"/><path fill="#fff" d="M 3.8,1.8458 3.8692,2.0587 4.0929,2.0587 3.9119,2.1902 3.981,2.403 3.8,2.2715 3.619,2.403 3.6881,2.1902 3.5071,2.0587 3.7308,2.0587 Z"/><path fill="#fff" d="M 5.0667,1.8458 5.1358,2.0587 5.3596,2.0587 5.1786,2.1902 5.2477,2.403 5.0667,2.2715 4.8856,2.403 4.9548,2.1902 4.7737,2.0587 4.9975,2.0587 Z"/><path fill="#fff" d="M 6.3333,1.8458 6.4025,2.0587 6.6263,2.0587 6.4452,2.1902 6.5144,2.403 6.3333,2.2715 6.1523,2.403 6.2214,2.1902 6.0404,2.0587 6.2642,2.0587 Z"/><path fill="#fff" d="M 0.6333,2.3843 0.7025,2.5971 0.9263,2.5971 0.7452,2.7287 0.8144,2.9415 0.6333,2.81 0.4523,2.9415 0.5214,2.7287 0.3404,2.5971 0.5642,2.5971 Z"/><path fill="#fff" d="M 1.9,2.3843 1.9692,2.5971 2.1929,2.5971 2.0119,2.7287 2.081,2.9415 1.9,2.81 1.719,2.9415 1.7881,2.7287 1.6071,2.5971 1.8308,2.5971 Z"/><path fill="#fff" d="M 3.1667,2.3843 3.2358,2.5971 3.4596,2.5971 3.2786,2.7287 3.3477,2.9415 3.1667,2.81 2.9856,2.9415 3.0548,2.7287 2.8737,2.5971 3.0975,2.5971 Z"/><path fill="#fff" d="M 4.4333,2.3843 4.5025,2.5971 4.7263,2.5971 4.5452,2.7287 4.6144,2.9415 4.4333,2.81 4.2523,2.9415 4.3214,2.7287 4.1404,2.5971 4.3642,2.5971 Z"/><path fill="#fff" d="M 5.7,2.3843 5.7692,2.5971 5.9929,2.5971 5.8119,2.7287 5.881,2.9415 5.7,2.81 5.519,2.9415 5.5881,2.7287 5.4071,2.5971 5.6308,2.5971 Z"/><path fill="#fff" d="M 6.9667,2.3843 7.0358,2.5971 7.2596,2.5971 7.0786,2.7287 7.1477,2.9415 6.9667,2.81 6.7856,2.9415 6.8548,2.7287 6.6737,2.5971 6.8975,2.5971 Z"/><path fill="#fff" d="M 1.2667,2.9228 1.3358,3.1356 1.5596,3.1356 1.3786,3.2671 1.4477,3.4799 1.2667,3.3484 1.0856,3.4799 1.1548,3.2671 0.9737,3.1356 1.1975,3.1356 Z"/><path fill="#fff" d="M 2.5333,2.9228 2.6025,3.1356 2.8263,3.1356 2.6452,3.2671 2.7144,3.4799 2.5333,3.3484 2.3523,3.4799 2.4214,3.2671 2.2404,3.1356 2.4642,3.1356 Z"/><path fill="#fff" d="M 3.8,2.9228 3.8692,3.1356 4.0929,3.1356 3.9119,3.2671 3.981,3.4799 3.8,3.3484 3.619,3.4799 3.6881,3.2671 3.5071,3.1356 3.7308,3.1356 Z"/><path fill="#fff" d="M 5.0667,2.9228 5.1358,3.1356 5.3596,3.1356 5.1786,3.2671 5.2477,3.4799 5.0667,3.3484 4.8856,3.4799 4.9548,3.2671 4.7737,3.1356 4.9975,3.1356 Z"/><path fill="#fff" d="M 6.3333,2.9228 6.4025,3.1356 6.6263,3.1356 6.4452,3.2671 6.5144,3.4799 6.3333,3.3484 6.1523,3.4799 6.2214,3.2671 6.0404,3.1356 6.2642,3.1356 Z"/><path fill="#fff" d="M 0.6333,3.4612 0.7025,3.6741 0.9263,3.6741 0.7452,3.8056 0.8144,4.0184 0.6333,3.8869 0.4523,4.0184 0.5214,3.8056 0.3404,3.6741 0.5642,3.6741 Z"/><path fill="#fff" d="M 1.9,3.4612 1.9692,3.6741 2.1929,3.6741 2.0119,3.8056 2.081,4.0184 1.9,3.8869 1.719,4.0184 1.7881,3.8056 1.6071,3.6741 1.8308,3.6741 Z"/><path fill="#fff" d="M 3.1667,3.4612 3.2358,3.6741 3.4596,3.6741 3.2786,3.8056 3.3477,4.0184 3.1667,3.8869 2.9856,4.0184 3.0548,3.8056 2.8737,3.6741 3.0975,3.6741 Z"/><path fill="#fff" d="M 4.4333,3.4612 4.5025,3.6741 4.7263,3.6741 4.5452,3.8056 4.6144,4.0184 4.4333,3.8869 4.2523,4.0184 4.3214,3.8056 4.1404,3.6741 4.3642,3.6741 Z"/><path fill="#fff" d="M 5.7,3.4612 5.7692,3.6741 5.9929,3.6741 5.8119,3.8056 5.881,4.0184 5.7,3.8869 5.519,4.0184 5.5881,3.8056 5.4071,3.6741 5.6308,3.6741 Z"/><path fill="#fff" d="M 6.9667,3.4612 7.0358,3.6741 7.2596,3.6741 7.0786,3.8056 7.1477,4.0184 6.9667,3.8869 6.7856,4.0184 6.8548,3.8056 6.6737,3.6741 6.8975,3.6741 Z"/><path fill="#fff" d="M 1.2667,3.9997 1.3358,4.2125 1.5596,4.2125 1.3786,4.344 1.4477,4.5569 1.2667,4.4253 1.0856,4.5569 1.1548,4.344 0.9737,4.2125 1.1975,4.2125 Z"/><path fill="#fff" d="M 2.5333,3.9997 2.6025,4.2125 2.8263,4.2125 2.6452,4.344 2.7144,4.5569 2.5333,4.4253 2.3523,4.5569 2.4214,4.344 2.2404,4.2125 2.4642,4.2125 Z"/><path fill="#fff" d="M 3.8,3.9997 3.8692,4.2125 4.0929,4.2125 3.9119,4.344 3.981,4.5569 3.8,4.4253 3.619,4.5569 3.6881,4.344 3.5071,4.2125 3.7308,4.2125 Z"/><path fill="#fff" d="M 5.0667,3.9997 5.1358,4.2125 5.3596,4.2125 5.1786,4.344 5.2477,4.5569 5.0667,4.4253 4.8856,4.5569 4.9548,4.344 4.7737,4.2125 4.9975,4.2125 Z"/><path fill="#fff" d="M 6.3333,3.9997 6.4025,4.2125 6.6263,4.2125 6.4452,4.344 6.5144,4.5569 6.3333,4.4253 6.1523,4.5569 6.2214,4.344 6.0404,4.2125 6.2642,4.2125 Z"/><path fill="#fff" d="M 0.6333,4.5382 0.7025,4.751 0.9263,4.751 0.7452,4.8825 0.8144,5.0953 0.6333,4.9638 0.4523,5.0953 0.5214,4.8825 0.3404,4.751 0.5642,4.751 Z"/><path fill="#fff" d="M 1.9,4.5382 1.9692,4.751 2.1929,4.751 2.0119,4.8825 2.081,5.0953 1.9,4.9638 1.719,5.0953 1.7881,4.8825 1.6071,4.751 1.8308,4.751 Z"/><path fill="#fff" d="M 3.1667,4.5382 3.2358,4.751 3.4596,4.751 3.2786,4.8825 3.3477,5.0953 3.1667,4.9638 2.9856,5.0953 3.0548,4.8825 2.8737,4.751 3.0975,4.751 Z"/><path fill="#fff" d="M 4.4333,4.5382 4.5025,4.751 4.7263,4.751 4.5452,4.8825 4.6144,5.0953 4.4333,4.9638 4.2523,5.0953 4.3214,4.8825 4.1404,4.751 4.3642,4.751 Z"/><path fill="#fff" d="M 5.7,4.5382 5.7692,4.751 5.9929,4.751 5.8119,4.8825 5.881,5.0953 5.7,4.9638 5.519,5.0953 5.5881,4.8825 5.4071,4.751 5.6308,4.751 Z"/><path fill="#fff" d="M 6.9667,4.5382 7.0358,4.751 7.2596,4.751 7.0786,4.8825 7.1477,5.0953 6.9667,4.9638 6.7856,5.0953 6.8548,4.8825 6.6737,4.751 6.8975,4.751 Z"/></symbol>
+    <symbol id="dd-flag-CN" viewBox="0 0 30 20"><rect width="30" height="20" fill="#DE2910"/><path fill="#FFDE00" d="M 5,2 5.6735,4.0729 7.8532,4.0729 6.0898,5.3541 6.7634,7.4271 5,6.1459 3.2366,7.4271 3.9102,5.3541 2.1468,4.0729 4.3265,4.0729 Z"/><path fill="#FFDE00" d="M 9.1425,2.5145 9.6195,1.9665 9.2457,1.3435 9.9143,1.6278 10.3913,1.0797 10.3275,1.8035 10.9961,2.0878 10.2881,2.2508 10.2243,2.9745 9.8505,2.3515 Z"/><path fill="#FFDE00" d="M 11.0101,4.1414 11.6623,3.8214 11.5596,3.1022 12.0655,3.6237 12.7178,3.3037 12.3781,3.946 12.884,4.4675 12.1682,4.3429 11.8286,4.9852 11.7258,4.266 Z"/><path fill="#FFDE00" d="M 11.0385,6.7253 11.7646,6.6992 11.9641,6.0006 12.2133,6.6831 12.9394,6.6571 12.3673,7.1049 12.6164,7.7874 12.0137,7.3817 11.4416,7.8296 11.6412,7.131 Z"/><path fill="#FFDE00" d="M 9.2191,8.3753 9.899,8.6316 10.3528,8.0643 10.3191,8.7901 10.9989,9.0464 10.2983,9.2386 10.2645,9.9644 9.8652,9.3574 9.1646,9.5496 9.6184,8.9823 Z"/></symbol>
+    <symbol id="dd-flag-TW" viewBox="0 0 120 80"><rect width="120" height="80" fill="#FE0000"/><rect width="60" height="40" fill="#000095"/><circle cx="30" cy="20" r="7.5" fill="#FFFFFF"/><path fill="#FFFFFF" d="M 28.2071,11.6912 30,5 31.7929,11.6912 Z M 32.6017,11.9079 37.5,7.0096 35.7071,13.7009 Z M 36.2991,14.2929 42.9904,12.5 38.0921,17.3983 Z M 38.3088,18.2071 45,20 38.3088,21.7929 Z M 38.0921,22.6017 42.9904,27.5 36.2991,25.7071 Z M 35.7071,26.2991 37.5,32.9904 32.6017,28.0921 Z M 31.7929,28.3088 30,35 28.2071,28.3088 Z M 27.3983,28.0921 22.5,32.9904 24.2929,26.2991 Z M 23.7009,25.7071 17.0096,27.5 21.9079,22.6017 Z M 21.6912,21.7929 15,20 21.6912,18.2071 Z M 21.9079,17.3983 17.0096,12.5 23.7009,14.2929 Z M 24.2929,13.7009 22.5,7.0096 27.3983,11.9079 Z"/><path fill="#000095" fill-rule="evenodd" d="M 38.5,20 A 8.5,8.5 0 1 1 21.5,20 A 8.5,8.5 0 1 1 38.5,20 Z M 37.5,20 A 7.5,7.5 0 1 0 22.5,20 A 7.5,7.5 0 1 0 37.5,20 Z"/></symbol>
+    <symbol id="dd-flag-HK" viewBox="0 0 30 20"><rect width="30" height="20" fill="#DE2910"/><path fill="#fff" d="M 15,8.85 C 14.45,8.5 12.65,6.4 14.65,3.1 L 15.35,3.1 C 17.35,6.4 15.55,8.5 15,8.85 Z M 16.0937,9.6446 C 16.2566,9.0134 17.6976,6.6526 21.4541,7.5349 L 21.6704,8.2007 C 19.15,11.1225 16.5965,10.0596 16.0937,9.6446 Z M 15.676,10.9304 C 16.3266,10.8902 19.0172,11.5312 19.3389,15.3765 L 18.7726,15.7879 C 15.2148,14.2938 15.4367,11.5368 15.676,10.9304 Z M 14.324,10.9304 C 14.5633,11.5368 14.7852,14.2938 11.2274,15.7879 L 10.6611,15.3765 C 10.9828,11.5312 13.6734,10.8902 14.324,10.9304 Z M 13.9063,9.6446 C 13.4035,10.0596 10.85,11.1225 8.3296,8.2007 L 8.5459,7.5349 C 12.3024,6.6526 13.7434,9.0134 13.9063,9.6446 Z"/><path fill="#DE2910" d="M 15,5 15.1908,5.5873 15.8084,5.5873 15.3088,5.9503 15.4996,6.5377 15,6.1747 14.5004,6.5377 14.6912,5.9503 14.1916,5.5873 14.8092,5.5873 Z"/><path fill="#DE2910" d="M 19.7553,8.4549 19.2557,8.8179 19.4465,9.4052 18.9469,9.0423 18.4473,9.4052 18.6381,8.8179 18.1385,8.4549 18.756,8.4549 18.9469,7.8676 19.1377,8.4549 Z"/><path fill="#DE2910" d="M 17.9389,14.0451 17.4393,13.6821 16.9397,14.0451 17.1305,13.4577 16.6309,13.0948 17.2485,13.0948 17.4393,12.5074 17.6301,13.0948 18.2477,13.0948 17.7481,13.4577 Z"/><path fill="#DE2910" d="M 12.0611,14.0451 12.2519,13.4577 11.7523,13.0948 12.3699,13.0948 12.5607,12.5074 12.7515,13.0948 13.3691,13.0948 12.8695,13.4577 13.0603,14.0451 12.5607,13.6821 Z"/><path fill="#DE2910" d="M 10.2447,8.4549 10.8623,8.4549 11.0531,7.8676 11.244,8.4549 11.8615,8.4549 11.3619,8.8179 11.5527,9.4052 11.0531,9.0423 10.5535,9.4052 10.7443,8.8179 Z"/><circle cx="15" cy="10" r="0.7" fill="#DE2910"/></symbol>
+    <symbol id="dd-flag-JP" viewBox="0 0 3 2"><rect width="3" height="2" fill="#fff"/><circle cx="1.5" cy="1" r="0.6" fill="#BC002D"/></symbol>
+    <symbol id="dd-flag-KR" viewBox="0 0 3 2"><rect width="3" height="2" fill="#fff"/><circle cx="1.5" cy="1" r="0.5" fill="#0047A0"/><path fill="#CD2E3A" d="M 1,1 A 0.5,0.5 0 0 1 2,1 A 0.25,0.25 0 0 0 1.5,1 A 0.25,0.25 0 0 1 1,1 Z"/><polygon fill="#000" points="0.73729,0.79199 0.66795,0.74576 0.9453,0.32974 1.01464,0.37596"/><polygon fill="#000" points="0.63328,0.72265 0.56394,0.67642 0.84129,0.2604 0.91063,0.30662"/><polygon fill="#000" points="0.52927,0.65331 0.45994,0.60709 0.73729,0.19106 0.80662,0.23729"/><polygon fill="#000" points="1.98536,0.37596 2.0547,0.32974 2.18182,0.52042 2.11248,0.56664"/><polygon fill="#000" points="2.13559,0.60131 2.20493,0.55508 2.33205,0.74576 2.26271,0.79199"/><polygon fill="#000" points="2.08937,0.30662 2.15871,0.2604 2.43606,0.67642 2.36672,0.72265"/><polygon fill="#000" points="2.19338,0.23729 2.26271,0.19106 2.38983,0.38174 2.32049,0.42797"/><polygon fill="#000" points="2.34361,0.46263 2.41294,0.41641 2.54006,0.60709 2.47073,0.65331"/><polygon fill="#000" points="1.01464,1.62404 0.9453,1.67026 0.66795,1.25424 0.73729,1.20801"/><polygon fill="#000" points="0.91063,1.69338 0.84129,1.7396 0.71417,1.54892 0.78351,1.5027"/><polygon fill="#000" points="0.7604,1.46803 0.69106,1.51425 0.56394,1.32358 0.63328,1.27735"/><polygon fill="#000" points="0.80662,1.76271 0.73729,1.80894 0.45994,1.39291 0.52927,1.34669"/><polygon fill="#000" points="2.26271,1.20801 2.33205,1.25424 2.20493,1.44492 2.13559,1.39869"/><polygon fill="#000" points="2.11248,1.43336 2.18182,1.47958 2.0547,1.67026 1.98536,1.62404"/><polygon fill="#000" points="2.36672,1.27735 2.43606,1.32358 2.30894,1.51425 2.2396,1.46803"/><polygon fill="#000" points="2.21649,1.5027 2.28583,1.54892 2.15871,1.7396 2.08937,1.69338"/><polygon fill="#000" points="2.47073,1.34669 2.54006,1.39291 2.41294,1.58359 2.34361,1.53737"/><polygon fill="#000" points="2.32049,1.57203 2.38983,1.61826 2.26271,1.80894 2.19338,1.76271"/></symbol>
+    <symbol id="dd-flag-SG" viewBox="0 0 27 18"><rect width="27" height="18" fill="#fff"/><rect width="27" height="9" fill="#EF3340"/><path fill="#fff" fill-rule="evenodd" d="M 9.55,4.5 A 3.15,3.15 0 1 1 3.25,4.5 A 3.15,3.15 0 1 1 9.55,4.5 Z M 9.9,4.5 A 2.55,2.55 0 1 0 4.8,4.5 A 2.55,2.55 0 1 0 9.9,4.5 Z"/><path fill="#fff" d="M 11.6,2.23 11.7617,2.7275 12.2848,2.7275 11.8616,3.035 12.0232,3.5325 11.6,3.225 11.1768,3.5325 11.3384,3.035 10.9152,2.7275 11.4383,2.7275 Z"/><path fill="#fff" d="M 13.0741,3.301 13.2358,3.7985 13.7589,3.7985 13.3357,4.106 13.4973,4.6035 13.0741,4.296 12.6509,4.6035 12.8126,4.106 12.3894,3.7985 12.9125,3.7985 Z"/><path fill="#fff" d="M 12.5111,5.034 12.6727,5.5315 13.1958,5.5315 12.7726,5.839 12.9343,6.3365 12.5111,6.029 12.0879,6.3365 12.2495,5.839 11.8263,5.5315 12.3494,5.5315 Z"/><path fill="#fff" d="M 10.6889,5.034 10.8506,5.5315 11.3737,5.5315 10.9505,5.839 11.1121,6.3365 10.6889,6.029 10.2657,6.3365 10.4274,5.839 10.0042,5.5315 10.5273,5.5315 Z"/><path fill="#fff" d="M 10.1259,3.301 10.2875,3.7985 10.8106,3.7985 10.3874,4.106 10.5491,4.6035 10.1259,4.296 9.7027,4.6035 9.8643,4.106 9.4411,3.7985 9.9642,3.7985 Z"/></symbol>
+    <symbol id="dd-flag-GB" viewBox="0 0 60 30"><rect width="60" height="30" fill="#012169"/><polygon fill="#fff" points="-1.3416,2.6833 1.3416,-2.6833 61.3416,27.3167 58.6584,32.6833"/><polygon fill="#fff" points="1.3416,32.6833 -1.3416,27.3167 58.6584,-2.6833 61.3416,2.6833"/><polygon fill="#C8102E" points="0.8944,-1.7889 0,0 60,30 60.8944,28.2111"/><polygon fill="#C8102E" points="-0.8944,28.2111 0,30 60,0 59.1056,-1.7889"/><rect x="25" y="0" width="10" height="30" fill="#fff"/><rect x="0" y="10" width="60" height="10" fill="#fff"/><rect x="27" y="0" width="6" height="30" fill="#C8102E"/><rect x="0" y="12" width="60" height="6" fill="#C8102E"/></symbol>
+    <symbol id="dd-flag-DE" viewBox="0 0 5 3"><rect width="5" height="3" fill="#000"/><rect y="1" width="5" height="1" fill="#DD0000"/><rect y="2" width="5" height="1" fill="#FFCE00"/></symbol>
+    <symbol id="dd-flag-FR" viewBox="0 0 3 2"><rect width="3" height="2" fill="#002395"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ED2939"/></symbol>
+    <symbol id="dd-flag-CA" viewBox="0 0 64 32"><rect width="64" height="32" fill="#FF0000"/><rect x="16" width="32" height="32" fill="#fff"/><polygon fill="#FF0000" points="32,4.4 33.55,9.1 36.7,7.15 36.15,10.55 40.6,9.85 38.1,13.2 42.4,14.55 37.6,16.4 39.3,20.4 35.2,18.55 35.55,22.8 32,19.8 28.45,22.8 28.8,18.55 24.7,20.4 26.4,16.4 21.6,14.55 25.9,13.2 23.4,9.85 27.85,10.55 27.3,7.15 30.45,9.1"/><polygon fill="#FF0000" points="32,19.8 33.1,19.8 33.35,27.2 32,28.1 30.65,27.2 30.9,19.8"/></symbol>
+    <symbol id="dd-flag-AU" viewBox="0 0 60 30"><rect width="60" height="30" fill="#012169"/><rect x="0" y="0" width="30" height="15" fill="#012169"/><polygon fill="#fff" points="-0.6708,1.3416 0.6708,-1.3416 30.6708,13.6584 29.3292,16.3416"/><polygon fill="#fff" points="0.6708,16.3416 -0.6708,13.6584 29.3292,-1.3416 30.6708,1.3416"/><polygon fill="#C8102E" points="0,0 0.4472,-0.8944 30.4472,14.1056 30,15"/><polygon fill="#C8102E" points="0,15 -0.4472,14.1056 29.5528,-0.8944 30,0"/><rect x="12.5" y="0" width="5" height="15" fill="#fff"/><rect x="0" y="5" width="30" height="5" fill="#fff"/><rect x="13.5" y="0" width="3" height="15" fill="#C8102E"/><rect x="0" y="6" width="30" height="3" fill="#C8102E"/><path fill="#fff" d="M 15,16.5 16.0934,20.2296 19.691,18.7591 17.4568,21.9392 20.8496,23.8351 16.9702,24.0712 17.6033,27.9058 15,25.02 12.3967,27.9058 13.0298,24.0712 9.1504,23.8351 12.5432,21.9392 10.309,18.7591 13.9066,20.2296 Z"/><path fill="#fff" d="M 45,21.85 45.4198,23.1283 46.6809,22.6595 45.9432,23.7847 47.0961,24.4784 45.7564,24.6032 45.9329,25.9371 45,24.9675 44.0671,25.9371 44.2436,24.6032 42.9039,24.4784 44.0568,23.7847 43.3191,22.6595 44.5802,23.1283 Z"/><path fill="#fff" d="M 39.5,14.3 39.871,15.4297 40.9855,15.0154 40.3336,16.0097 41.3524,16.6228 40.1685,16.7331 40.3244,17.9118 39.5,17.055 38.6756,17.9118 38.8315,16.7331 37.6476,16.6228 38.6664,16.0097 38.0145,15.0154 39.129,15.4297 Z"/><path fill="#fff" d="M 45,7.1 45.371,8.2297 46.4855,7.8154 45.8336,8.8097 46.8524,9.4228 45.6685,9.5331 45.8244,10.7118 45,9.855 44.1756,10.7118 44.3315,9.5331 43.1476,9.4228 44.1664,8.8097 43.5145,7.8154 44.629,8.2297 Z"/><path fill="#fff" d="M 50.2,12.7 50.5319,13.7108 51.5291,13.3401 50.9458,14.2298 51.8574,14.7783 50.7981,14.877 50.9376,15.9316 50.2,15.165 49.4624,15.9316 49.6019,14.877 48.5426,14.7783 49.4542,14.2298 48.8709,13.3401 49.8681,13.7108 Z"/><path fill="#fff" d="M 47.6,18.15 48.125,18.4774 48.5986,18.8755 48.4495,19.476 48.2172,20.0495 47.6,20.0932 46.9828,20.0495 46.7505,19.476 46.6014,18.8755 47.075,18.4774 Z"/></symbol>
+    <symbol id="dd-flag-BR" viewBox="0 0 20 14"><rect width="20" height="14" fill="#009C3B"/><polygon fill="#FFDF00" points="10,1.7 18.3,7 10,12.3 1.7,7"/><circle cx="10" cy="7" r="1.75" fill="#002776"/><path fill="#fff" d="M 8.462,7.4592 L 8.5116,7.4292 8.5608,7.3998 8.6097,7.3711 8.6582,7.3429 8.7064,7.3154 8.7543,7.2885 8.8018,7.2623 8.849,7.2366 8.8959,7.2117 8.9425,7.1873 8.9887,7.1636 9.0347,7.1406 9.0805,7.1182 9.1259,7.0965 9.1711,7.0754 9.216,7.0551 9.2607,7.0353 9.3051,7.0163 9.3493,6.9979 9.3933,6.9802 9.4371,6.9632 9.4806,6.9468 9.524,6.9312 9.5672,6.9162 9.6102,6.9019 9.6531,6.8883 9.6957,6.8754 9.7383,6.8632 9.7807,6.8517 9.823,6.8409 9.8651,6.8308 9.9072,6.8213 9.9492,6.8126 9.9911,6.8046 10.0329,6.7973 10.0747,6.7907 10.1164,6.7848 10.1581,6.7796 10.1998,6.7751 10.2415,6.7713 10.2832,6.7683 10.325,6.7659 10.3668,6.7643 10.4086,6.7634 10.4505,6.7633 10.4925,6.7639 10.5347,6.7652 10.5769,6.7673 10.6193,6.7701 10.6618,6.7737 10.7045,6.778 10.7473,6.7831 10.7904,6.789 10.8336,6.7956 10.8771,6.8031 10.9208,6.8113 10.9647,6.8204 11.0089,6.8302 11.0534,6.8409 11.0981,6.8524 11.1432,6.8647 11.1885,6.8779 11.2342,6.8919 11.2802,6.9068 11.3265,6.9225 11.3732,6.9391 11.4202,6.9566 11.4676,6.975 11.5154,6.9942 L 11.6674,6.6242 11.6147,6.603 11.5622,6.5826 11.5099,6.5632 11.4579,6.5447 11.406,6.5271 11.3544,6.5104 11.303,6.4946 11.2517,6.4797 11.2007,6.4658 11.1498,6.4527 11.0991,6.4405 11.0486,6.4293 10.9982,6.4189 10.9479,6.4094 10.8978,6.4008 10.8479,6.3931 10.798,6.3863 10.7483,6.3804 10.6988,6.3754 10.6493,6.3712 10.6,6.3679 10.5507,6.3655 10.5016,6.364 10.4526,6.3633 10.4037,6.3635 10.3548,6.3645 10.3061,6.3664 10.2575,6.3691 10.2089,6.3726 10.1604,6.377 10.112,6.3822 10.0636,6.3883 10.0153,6.3951 9.9671,6.4027 9.9189,6.4112 9.8708,6.4204 9.8227,6.4304 9.7747,6.4411 9.7267,6.4527 9.6786,6.4649 9.6307,6.478 9.5827,6.4918 9.5347,6.5063 9.4867,6.5215 9.4386,6.5374 9.3906,6.5541 9.3425,6.5715 9.2943,6.5895 9.2461,6.6083 9.1979,6.6277 9.1495,6.6478 9.1011,6.6686 9.0526,6.69 9.0039,6.7121 8.9552,6.7348 8.9063,6.7581 8.8572,6.7821 8.8081,6.8068 8.7587,6.832 8.7092,6.8579 8.6595,6.8844 8.6096,6.9114 8.5595,6.9391 8.5092,6.9674 8.4587,6.9963 8.4079,7.0257 8.3569,7.0557 8.3056,7.0864 8.254,7.1175 Z"/></symbol>
+    <symbol id="dd-flag-IN" viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><rect width="30" height="6.6667" fill="#FF9933"/><rect y="13.3333" width="30" height="6.6667" fill="#138808"/><circle cx="15" cy="10" r="2.5" fill="none" stroke="#000080" stroke-width="0.2"/><circle cx="15" cy="10" r="0.45" fill="#000080"/><line x1="15" y1="10" x2="15" y2="7.6" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="15.6212" y2="7.6818" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="16.2" y2="7.9215" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="16.6971" y2="8.3029" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="17.0785" y2="8.8" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="17.3182" y2="9.3788" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="17.4" y2="10" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="17.3182" y2="10.6212" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="17.0785" y2="11.2" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="16.6971" y2="11.6971" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="16.2" y2="12.0785" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="15.6212" y2="12.3182" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="15" y2="12.4" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="14.3788" y2="12.3182" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="13.8" y2="12.0785" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="13.3029" y2="11.6971" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="12.9215" y2="11.2" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="12.6818" y2="10.6212" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="12.6" y2="10" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="12.6818" y2="9.3788" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="12.9215" y2="8.8" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="13.3029" y2="8.3029" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="13.8" y2="7.9215" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/><line x1="15" y1="10" x2="14.3788" y2="7.6818" stroke="#000080" stroke-width="0.14" stroke-linecap="butt"/></symbol>
+  </svg>
   <div class="container">
     <header class="site-intro">
       <h1>DinoDaily</h1>
@@ -525,23 +676,24 @@
           placeholder="Enter nickname..."
           autocomplete="off"
         />
-        <select id="player-country" class="country-select" title="Region / Flag" aria-label="Region">
-          <option value="GLOBAL">🌐 Global</option>
-          <option value="US">🇺🇸 US</option>
-          <option value="CN">🇨🇳 CN</option>
-          <option value="TW">🇹🇼 TW</option>
-          <option value="HK">🇭🇰 HK</option>
-          <option value="JP">🇯🇵 JP</option>
-          <option value="KR">🇰🇷 KR</option>
-          <option value="SG">🇸🇬 SG</option>
-          <option value="GB">🇬🇧 GB</option>
-          <option value="DE">🇩🇪 DE</option>
-          <option value="FR">🇫🇷 FR</option>
-          <option value="CA">🇨🇦 CA</option>
-          <option value="AU">🇦🇺 AU</option>
-          <option value="BR">🇧🇷 BR</option>
-          <option value="IN">🇮🇳 IN</option>
-        </select>
+        <div class="country-picker" id="country-picker">
+          <button
+            type="button"
+            class="country-select"
+            id="country-select-button"
+            title="Region / Flag"
+            aria-label="Region"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-controls="country-listbox"
+          >
+            <span class="flag-icon flag-icon-square" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false"><use href="#dd-flag-GLOBAL"/></svg></span>
+            <span class="country-select-label">Global</span>
+            <span class="country-select-caret" aria-hidden="true"></span>
+          </button>
+          <ul class="country-listbox" id="country-listbox" role="listbox" aria-label="Region" hidden></ul>
+          <input type="hidden" id="player-country" name="player-country" value="GLOBAL" />
+        </div>
         <div id="google-auth" class="google-auth">
           <div id="google-signin-slot" class="google-signin-slot" hidden></div>
           <div id="google-user" class="google-user" hidden>
@@ -2009,11 +2161,203 @@
        5. UI WIRING (Player Name, Region, Fullscreen, Leaderboard, Anti-Cheat)
        ========================================================================= */
     (function () {
-      const FLAGS = {
-        GLOBAL: '🌐', US: '🇺🇸', CN: '🇨🇳', TW: '🇹🇼', HK: '🇭🇰',
-        JP: '🇯🇵', KR: '🇰🇷', SG: '🇸🇬', GB: '🇬🇧', DE: '🇩🇪',
-        FR: '🇫🇷', CA: '🇨🇦', AU: '🇦🇺', BR: '🇧🇷', IN: '🇮🇳',
+
+      const REGIONS = [
+        { code: 'GLOBAL', label: 'Global' },
+        { code: 'US', label: 'US' },
+        { code: 'CN', label: 'CN' },
+        { code: 'TW', label: 'TW' },
+        { code: 'HK', label: 'HK' },
+        { code: 'JP', label: 'JP' },
+        { code: 'KR', label: 'KR' },
+        { code: 'SG', label: 'SG' },
+        { code: 'GB', label: 'GB' },
+        { code: 'DE', label: 'DE' },
+        { code: 'FR', label: 'FR' },
+        { code: 'CA', label: 'CA' },
+        { code: 'AU', label: 'AU' },
+        { code: 'BR', label: 'BR' },
+        { code: 'IN', label: 'IN' },
+      ];
+      const REGION_BY_CODE = Object.fromEntries(REGIONS.map((r) => [r.code, r]));
+      const FLAG_VIEWBOX = {
+        GLOBAL: '0 0 20 20',
+        US: '0 0 19 10',
+        CN: '0 0 30 20',
+        TW: '0 0 120 80',
+        HK: '0 0 30 20',
+        JP: '0 0 3 2',
+        KR: '0 0 3 2',
+        SG: '0 0 27 18',
+        GB: '0 0 60 30',
+        DE: '0 0 5 3',
+        FR: '0 0 3 2',
+        CA: '0 0 64 32',
+        AU: '0 0 60 30',
+        BR: '0 0 20 14',
+        IN: '0 0 30 20',
       };
+      const FLAG_ICON_CLASS = {
+        GLOBAL: 'flag-icon-square',
+        US: 'flag-icon-us',
+        GB: 'flag-icon-wide',
+        CA: 'flag-icon-wide',
+        AU: 'flag-icon-wide',
+      };
+
+      function flagMarkup(code) {
+        const id = REGION_BY_CODE[code] ? code : 'GLOBAL';
+        const vb = FLAG_VIEWBOX[id];
+        const extra = FLAG_ICON_CLASS[id] ? ` ${FLAG_ICON_CLASS[id]}` : '';
+        return `<span class="flag-icon${extra}" aria-hidden="true"><svg viewBox="${vb}" focusable="false"><use href="#dd-flag-${id}"/></svg></span>`;
+      }
+
+      function initCountryPicker(countrySelect) {
+        const picker = document.getElementById('country-picker');
+        const button = document.getElementById('country-select-button');
+        const listbox = document.getElementById('country-listbox');
+        const labelEl = button.querySelector('.country-select-label');
+        let highlightIndex = 0;
+        let open = false;
+
+        function currentCode() {
+          return countrySelect.value || 'GLOBAL';
+        }
+
+        function setValue(code, dispatch) {
+          const region = REGION_BY_CODE[code] || REGION_BY_CODE.GLOBAL;
+          if (countrySelect.value !== region.code) {
+            countrySelect.value = region.code;
+            if (dispatch) {
+              countrySelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          } else {
+            countrySelect.value = region.code;
+          }
+          button.querySelector('.flag-icon').outerHTML = flagMarkup(region.code);
+          labelEl.textContent = region.label;
+          Array.from(listbox.querySelectorAll('[role="option"]')).forEach((opt, i) => {
+            const selected = opt.dataset.value === region.code;
+            opt.setAttribute('aria-selected', selected ? 'true' : 'false');
+            if (selected) highlightIndex = i;
+          });
+        }
+
+        function renderOptions() {
+          listbox.innerHTML = REGIONS.map((region, i) => {
+            return `<li role="option" id="country-option-${region.code}" data-value="${region.code}" data-index="${i}" aria-selected="false">${flagMarkup(region.code)}<span>${region.label}</span></li>`;
+          }).join('');
+        }
+
+        function setHighlight(index) {
+          const options = listbox.querySelectorAll('[role="option"]');
+          if (!options.length) return;
+          highlightIndex = (index + options.length) % options.length;
+          options.forEach((opt, i) => {
+            opt.classList.toggle('is-active', i === highlightIndex);
+          });
+          const active = options[highlightIndex];
+          button.setAttribute('aria-activedescendant', active.id);
+          active.scrollIntoView({ block: 'nearest' });
+        }
+
+        function openList() {
+          if (open) return;
+          open = true;
+          listbox.hidden = false;
+          button.setAttribute('aria-expanded', 'true');
+          picker.classList.add('is-open');
+          const selected = Math.max(0, REGIONS.findIndex((r) => r.code === currentCode()));
+          setHighlight(selected);
+        }
+
+        function closeList(restoreFocus) {
+          if (!open) return;
+          open = false;
+          listbox.hidden = true;
+          button.setAttribute('aria-expanded', 'false');
+          button.removeAttribute('aria-activedescendant');
+          picker.classList.remove('is-open');
+          listbox.querySelectorAll('[role="option"]').forEach((opt) => opt.classList.remove('is-active'));
+          if (restoreFocus) button.focus();
+        }
+
+        function selectIndex(index, dispatch) {
+          const region = REGIONS[(index + REGIONS.length) % REGIONS.length];
+          setValue(region.code, dispatch);
+          closeList(true);
+        }
+
+        renderOptions();
+
+        button.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (open) closeList(false);
+          else openList();
+        });
+
+        button.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ' || e.key === 'Home' || e.key === 'End') {
+            e.preventDefault();
+            if (!open) {
+              openList();
+              if (e.key === 'Home') setHighlight(0);
+              else if (e.key === 'End') setHighlight(REGIONS.length - 1);
+              return;
+            }
+            if (e.key === 'ArrowDown') setHighlight(highlightIndex + 1);
+            else if (e.key === 'ArrowUp') setHighlight(highlightIndex - 1);
+            else if (e.key === 'Home') setHighlight(0);
+            else if (e.key === 'End') setHighlight(REGIONS.length - 1);
+            else if (e.key === 'Enter' || e.key === ' ') selectIndex(highlightIndex, true);
+          } else if (e.key === 'Escape') {
+            if (open) {
+              e.preventDefault();
+              closeList(false);
+            }
+          } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const ch = e.key.toLowerCase();
+            const start = open ? highlightIndex + 1 : 0;
+            let found = -1;
+            for (let i = 0; i < REGIONS.length; i += 1) {
+              const idx = (start + i) % REGIONS.length;
+              if (REGIONS[idx].label.toLowerCase().startsWith(ch) || REGIONS[idx].code.toLowerCase().startsWith(ch)) {
+                found = idx;
+                break;
+              }
+            }
+            if (found >= 0) {
+              e.preventDefault();
+              if (!open) openList();
+              setHighlight(found);
+            }
+          }
+        });
+
+        listbox.addEventListener('pointerdown', (e) => {
+          const opt = e.target.closest('[role="option"]');
+          if (!opt) return;
+          e.preventDefault();
+          selectIndex(Number(opt.dataset.index), true);
+        });
+
+        document.addEventListener('pointerdown', (e) => {
+          if (!open) return;
+          if (!picker.contains(e.target)) closeList(false);
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (!open) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeList(true);
+          } else if (e.key === 'Tab') {
+            closeList(false);
+          }
+        });
+
+        return { setValue, currentCode };
+      }
 
       const nameInput = document.getElementById('player-name');
       const countrySelect = document.getElementById('player-country');
@@ -2215,11 +2559,11 @@
         if (e.key === 'Enter') nameInput.blur();
       });
 
+      const countryPicker = initCountryPicker(countrySelect);
       const savedCountry = localStorage.getItem('chrome_dino_player_country') || 'GLOBAL';
-      if (FLAGS[savedCountry]) countrySelect.value = savedCountry;
+      countryPicker.setValue(REGION_BY_CODE[savedCountry] ? savedCountry : 'GLOBAL', false);
       countrySelect.addEventListener('change', () => {
         localStorage.setItem('chrome_dino_player_country', countrySelect.value);
-        countrySelect.blur();
       });
 
       // Mute button
@@ -2304,7 +2648,7 @@
           .map((item) => {
             const isMe = me && item.name.toLowerCase() === me;
             const medal = item.rank === 1 ? '🥇' : item.rank === 2 ? '🥈' : item.rank === 3 ? '🥉' : `#${item.rank}`;
-            const flag = FLAGS[item.country] || FLAGS.GLOBAL;
+            const flag = flagMarkup(item.country);
             return `
               <tr class="${isMe ? 'me' : ''}">
                 <td class="col-rank">${medal}</td>
