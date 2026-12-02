@@ -414,71 +414,47 @@
       color: var(--fg-muted);
     }
 
-    /* API Docs collapsible */
-    details.api-panel {
-      border: 1.5px solid var(--border);
-      border-radius: 6px;
-      background: var(--card-bg);
-      font-size: 12px;
-    }
-
-    details.api-panel summary {
-      padding: 10px 14px;
-      cursor: pointer;
-      font-weight: 700;
-      color: var(--fg);
-      list-style: none;
+    .google-auth {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-    }
-
-    details.api-panel summary::after {
-      content: "+";
-      font-size: 14px;
-    }
-
-    details.api-panel[open] summary::after {
-      content: "−";
-    }
-
-    .api-content {
-      padding: 0 14px 14px;
-      border-top: 1px solid var(--border);
-      color: var(--fg-muted);
-      line-height: 1.6;
-    }
-
-    .api-content pre {
-      margin-top: 8px;
-      padding: 10px;
-      border-radius: 4px;
-      background: var(--highlight);
-      color: var(--fg);
-      overflow-x: auto;
-      font-size: 11.5px;
-      user-select: text;
-    }
-
-    .api-config-row {
-      margin-top: 10px;
-      display: flex;
       gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
     }
 
-    .api-config-row input {
-      flex: 1;
-      min-width: 180px;
-      font-family: inherit;
-      font-size: 12px;
-      padding: 5px 8px;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      background: var(--bg);
-      color: var(--fg);
-      user-select: text;
+    .google-signin-slot {
+      display: flex;
+      align-items: center;
+      min-height: 30px;
+      line-height: 0;
+    }
+
+    .google-signin-slot[hidden],
+    .google-user[hidden] {
+      display: none !important;
+    }
+
+    .google-user {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .google-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--highlight);
+      object-fit: cover;
+    }
+
+    .player-input.is-signed-in {
+      width: 140px;
+    }
+
+    .google-signed-hint {
+      font-size: 10px;
+      color: var(--fg-muted);
+      letter-spacing: 0.2px;
     }
 
     @media (max-width: 520px) {
@@ -497,6 +473,7 @@
       }
     }
   </style>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <div class="container">
@@ -529,6 +506,13 @@
           <option value="BR">🇧🇷 BR</option>
           <option value="IN">🇮🇳 IN</option>
         </select>
+        <div id="google-auth" class="google-auth">
+          <div id="google-signin-slot" class="google-signin-slot" hidden></div>
+          <div id="google-user" class="google-user" hidden>
+            <img id="google-avatar" class="google-avatar" alt="" referrerpolicy="no-referrer" width="24" height="24" />
+            <button class="btn-small" id="btn-google-signout" type="button" title="Sign out of Google">Sign out</button>
+          </div>
+        </div>
       </div>
       <div class="controls-bar">
         <span class="status-pill" id="api-status-pill" title="Leaderboard API status">
@@ -610,35 +594,6 @@
       </div>
     </div>
 
-    <!-- Developer API Documentation & Config -->
-    <details class="api-panel">
-      <summary>Leaderboard API Reference (REST API &amp; window.DinoAPI)</summary>
-      <div class="api-content">
-        <div class="api-config-row">
-          <label for="api-url-input">API Base URL:</label>
-          <input id="api-url-input" type="text" placeholder="Leave blank for same origin, or e.g. http://localhost:3000" />
-          <button class="btn-small" id="btn-save-api" type="button">Apply</button>
-        </div>
-        <pre>REST API Endpoints (run with server.js):
-POST /api/sessions/start               # Issue one-time anti-cheat sessionId for a run
-POST /api/scores                       # Submit score { "name", "score", "country", "mode", "sessionId", "ghost" }
-GET  /api/leaderboard/today?limit=20   # Today's leaderboard (best score per player today)
-GET  /api/leaderboard/week?limit=20    # This week's leaderboard (Mon-Sun)
-GET  /api/leaderboard/total?limit=20   # All-time leaderboard (best score per player overall)
-GET  /api/ghost/today                  # Top Daily Challenge ghost replay frames
-GET  /api/stats                        # Total / week / today run &amp; player stats
-GET  /api/health                       # Health check
-
-Frontend JS API (falls back to localStorage when offline):
-const sess = await window.DinoAPI.startSession()
-await window.DinoAPI.submitScore("Alice", 1520, { country: "US", mode: "daily", sessionId: sess?.sessionId })
-await window.DinoAPI.getTodayLeaderboard(20)
-await window.DinoAPI.getWeekLeaderboard(20)
-await window.DinoAPI.getTotalLeaderboard(20)
-await window.DinoAPI.getTodayGhost()
-window.DinoAPI.setBaseUrl("http://localhost:3000")</pre>
-      </div>
-    </details>
   </div>
 
   <script>
@@ -700,10 +655,15 @@ window.DinoAPI.setBaseUrl("http://localhost:3000")</pre>
         } catch {}
       }
 
+      function playerKey(item) {
+        if (item && item.googleSub) return 'sub:' + String(item.googleSub);
+        return 'name:' + String((item && item.name) || '').toLowerCase();
+      }
+
       function aggregateBestByPlayer(entries) {
         const map = new Map();
         for (const item of entries) {
-          const key = item.name.toLowerCase();
+          const key = playerKey(item);
           const prev = map.get(key);
           if (!prev || item.score > prev.score || (item.score === prev.score && item.createdAt < prev.createdAt)) {
             map.set(key, item);
@@ -761,7 +721,7 @@ window.DinoAPI.setBaseUrl("http://localhost:3000")</pre>
         const url = buildUrl('/api/sessions/start');
         if (url && mode !== 'local') {
           try {
-            const res = await fetch(url, { method: 'POST' });
+            const res = await fetch(url, { method: 'POST', credentials: 'include' });
             if (res.ok) {
               mode = 'online';
               notifyMode();
@@ -875,6 +835,7 @@ window.DinoAPI.setBaseUrl("http://localhost:3000")</pre>
           try {
             const res = await fetch(url, {
               method: 'POST',
+              credentials: 'include',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ name: cleanName, score: cleanScore, country, mode: runMode, sessionId, ghost }),
             });
@@ -920,10 +881,10 @@ window.DinoAPI.setBaseUrl("http://localhost:3000")</pre>
         const todayRanked = aggregateBestByPlayer(all.filter((s) => s.date === date));
         const weekRanked = aggregateBestByPlayer(all.filter((s) => (s.createdAt || 0) >= weekStart));
         const totalRanked = aggregateBestByPlayer(all);
-        const key = cleanName.toLowerCase();
-        const todayIdx = todayRanked.findIndex((e) => e.name.toLowerCase() === key);
-        const weekIdx = weekRanked.findIndex((e) => e.name.toLowerCase() === key);
-        const totalIdx = totalRanked.findIndex((e) => e.name.toLowerCase() === key);
+        const key = playerKey({ name: cleanName });
+        const todayIdx = todayRanked.findIndex((e) => playerKey(e) === key);
+        const weekIdx = weekRanked.findIndex((e) => playerKey(e) === key);
+        const totalIdx = totalRanked.findIndex((e) => playerKey(e) === key);
 
         return {
           ok: true,
@@ -2041,9 +2002,6 @@ window.DinoAPI.setBaseUrl("http://localhost:3000")</pre>
       const resultTodayRank = document.getElementById('result-today-rank');
       const resultWeekRank = document.getElementById('result-week-rank');
       const resultTotalRank = document.getElementById('result-total-rank');
-      const apiUrlInput = document.getElementById('api-url-input');
-      const btnSaveApi = document.getElementById('btn-save-api');
-
       let activeTab = 'today';
       let currentSessionPromise = null;
       let lastShareText = '';
@@ -2104,6 +2062,119 @@ window.DinoAPI.setBaseUrl("http://localhost:3000")</pre>
       nameInput.addEventListener('input', () => {
         localStorage.setItem('chrome_dino_player_name', nameInput.value.trim());
       });
+
+      // Optional Google sign-in (guests can still play with a nickname)
+      const googleSlot = document.getElementById('google-signin-slot');
+      const googleUserEl = document.getElementById('google-user');
+      const googleAvatar = document.getElementById('google-avatar');
+      const btnGoogleSignout = document.getElementById('btn-google-signout');
+      let googleUser = null;
+      let googleClientId = '';
+
+      function applySignedOut() {
+        googleUser = null;
+        googleUserEl.hidden = true;
+        googleAvatar.removeAttribute('src');
+        nameInput.classList.remove('is-signed-in');
+        nameInput.removeAttribute('title');
+        if (googleClientId) googleSlot.hidden = false;
+      }
+
+      function applySignedIn(user) {
+        if (!user) return applySignedOut();
+        googleUser = user;
+        googleSlot.hidden = true;
+        googleUserEl.hidden = false;
+        if (user.picture) {
+          googleAvatar.src = user.picture;
+          googleAvatar.alt = user.name ? `${user.name} avatar` : 'Google account';
+        } else {
+          googleAvatar.removeAttribute('src');
+          googleAvatar.alt = '';
+        }
+        const display = String(user.name || '').trim().slice(0, 20);
+        if (display) {
+          nameInput.value = display;
+          localStorage.setItem('chrome_dino_player_name', display);
+        }
+        nameInput.classList.add('is-signed-in');
+        nameInput.title = 'Display name on the leaderboard (scores stay tied to your Google account)';
+      }
+
+      async function postAuth(path, body) {
+        const res = await fetch(path, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: body ? JSON.stringify(body) : '{}',
+        });
+        return res.json().catch(() => ({ ok: false }));
+      }
+
+      function renderGoogleButton() {
+        if (!googleClientId || !window.google || !google.accounts || !google.accounts.id) return;
+        google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: async (resp) => {
+            if (!resp || !resp.credential) return;
+            const data = await postAuth('/api/auth/google', { idToken: resp.credential });
+            if (data && data.ok && data.user) applySignedIn(data.user);
+          },
+          ux_mode: 'popup',
+          auto_select: false,
+          cancel_on_tap_outside: true,
+          context: 'signin',
+          itp_support: true,
+        });
+        googleSlot.innerHTML = '';
+        google.accounts.id.renderButton(googleSlot, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'medium',
+          text: 'signin_with',
+          shape: 'rectangular',
+          logo_alignment: 'left',
+        });
+        if (!googleUser) googleSlot.hidden = false;
+      }
+
+      async function initGoogleAuth() {
+        try {
+          const [cfgRes, meRes] = await Promise.all([
+            fetch('/api/auth/config', { credentials: 'include' }),
+            fetch('/api/auth/me', { credentials: 'include' }),
+          ]);
+          const cfg = cfgRes.ok ? await cfgRes.json() : { configured: false };
+          const me = meRes.ok ? await meRes.json() : { user: null };
+          if (cfg && cfg.configured && cfg.clientId) {
+            googleClientId = cfg.clientId;
+          }
+          if (me && me.user) {
+            applySignedIn(me.user);
+          } else if (googleClientId) {
+            applySignedOut();
+          }
+          if (googleClientId) renderGoogleButton();
+        } catch {
+          // Guests can still play if auth config cannot be loaded
+        }
+      }
+
+      btnGoogleSignout.addEventListener('click', async () => {
+        try { await postAuth('/api/auth/logout', {}); } catch {}
+        applySignedOut();
+        btnGoogleSignout.blur();
+      });
+
+      initGoogleAuth();
+      let gisTries = 0;
+      const gisTimer = setInterval(() => {
+        gisTries += 1;
+        if ((window.google && google.accounts && google.accounts.id) || gisTries > 40) {
+          clearInterval(gisTimer);
+          if (googleClientId) renderGoogleButton();
+        }
+      }, 250);
       nameInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') nameInput.blur();
       });
@@ -2145,12 +2216,6 @@ window.DinoAPI.setBaseUrl("http://localhost:3000")</pre>
         statusDot.className = 'status-dot ' + (mode === 'online' ? 'online' : mode === 'local' ? 'local' : '');
         statusText.textContent =
           mode === 'online' ? 'API Connected' : mode === 'local' ? 'Local Mode' : 'Connecting...';
-      });
-
-      apiUrlInput.value = window.DinoAPI.getBaseUrl();
-      btnSaveApi.addEventListener('click', async () => {
-        await window.DinoAPI.setBaseUrl(apiUrlInput.value);
-        await loadLeaderboard();
       });
 
       function escapeHtml(str) {
