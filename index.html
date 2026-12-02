@@ -3,7 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Chrome Dino — Runner &amp; Leaderboard</title>
+  <title>DinoDaily — Chrome Dino with Daily &amp; All-Time Leaderboards</title>
+  <meta name="description" content="Play the Chrome dinosaur in your browser, with a daily challenge and today, weekly, and all-time leaderboards. No install. Source is open." />
+  <link rel="canonical" href="https://dinodaily.org/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="DinoDaily — Chrome Dino with Daily &amp; All-Time Leaderboards" />
+  <meta property="og:description" content="Play the Chrome dinosaur in your browser, with a daily challenge and today, weekly, and all-time leaderboards. No install. Source is open." />
+  <meta property="og:url" content="https://dinodaily.org/" />
+  <meta property="og:image" content="https://dinodaily.org/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="DinoDaily — Chrome Dino with Daily &amp; All-Time Leaderboards" />
+  <meta name="twitter:description" content="Play the Chrome dinosaur in your browser, with a daily challenge and today, weekly, and all-time leaderboards. No install. Source is open." />
+  <meta name="twitter:image" content="https://dinodaily.org/og-image.png" />
   <style>
     :root {
       --bg: #f7f7f7;
@@ -55,6 +68,25 @@
       display: flex;
       flex-direction: column;
       gap: 20px;
+    }
+
+    .site-intro {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .site-intro h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--fg);
+    }
+
+    .site-intro p {
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--fg-muted);
     }
 
     /* Top bar */
@@ -477,6 +509,10 @@
 </head>
 <body>
   <div class="container">
+    <header class="site-intro">
+      <h1>DinoDaily</h1>
+      <p>DinoDaily is a Chrome Dino-style runner you can play in the browser, with shared today, weekly, and all-time leaderboards and a daily challenge. No install.</p>
+    </header>
     <!-- Top Controls -->
     <div class="top-bar">
       <div class="player-bar">
