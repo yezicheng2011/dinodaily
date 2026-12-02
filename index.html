@@ -1,0 +1,2274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chrome Dino — Runner &amp; Leaderboard</title>
+  <style>
+    :root {
+      --bg: #f7f7f7;
+      --fg: #535353;
+      --fg-muted: #757575;
+      --border: #d8d8d8;
+      --card-bg: #ffffff;
+      --highlight: #ececec;
+      --accent: #535353;
+      --night-bg: #202124;
+      --night-fg: #e8eaed;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      background-color: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 48px;
+      transition: background-color 0.6s ease, color 0.6s ease;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body.night-mode {
+      background-color: #202124;
+      color: #dadce0;
+      --bg: #202124;
+      --fg: #dadce0;
+      --fg-muted: #9aa0a6;
+      --border: #3c4043;
+      --card-bg: #292a2d;
+      --highlight: #35363a;
+      --accent: #e8eaed;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Top bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .player-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .player-bar label {
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .player-input {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 5px 10px;
+      border: 1.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--fg);
+      border-radius: 4px;
+      width: 150px;
+      outline: none;
+      user-select: text;
+    }
+
+    .player-input:focus {
+      border-color: var(--fg);
+    }
+
+    .country-select {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 4px 6px;
+      border: 1.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--fg);
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .country-select:focus {
+      border-color: var(--fg);
+    }
+
+    .game-wrapper:fullscreen {
+      background: var(--bg);
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .game-wrapper:fullscreen #dino-canvas {
+      max-width: min(92vw, 960px);
+    }
+
+    .flag-badge {
+      margin-right: 6px;
+    }
+
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      background: var(--card-bg);
+      font-size: 12px;
+    }
+
+    .mode-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mode-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--fg-muted);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: var(--fg);
+    }
+
+    .seed-badge {
+      font-size: 11px;
+      color: var(--fg-muted);
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: var(--highlight);
+    }
+
+    .result-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-small {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 5px 10px;
+      border: 1.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--fg);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-small:hover {
+      border-color: var(--fg);
+      background: var(--highlight);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--fg-muted);
+      background: var(--card-bg);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #9aa0a6;
+    }
+
+    .status-dot.online {
+      background: #34a853;
+    }
+
+    .status-dot.local {
+      background: #fbbc04;
+    }
+
+    /* Game Stage */
+    .game-wrapper {
+      position: relative;
+      width: 100%;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #dino-canvas {
+      width: 100%;
+      max-width: 600px;
+      height: auto;
+      aspect-ratio: 4 / 1;
+      display: block;
+      image-rendering: pixelated;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .game-hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--fg-muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: var(--card-bg);
+      color: var(--fg);
+    }
+
+    /* Last run banner */
+    .result-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      background: var(--card-bg);
+      font-size: 13px;
+    }
+
+    .result-banner.show {
+      display: flex;
+    }
+
+    .result-ranks {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-weight: 700;
+    }
+
+    /* Leaderboard Card */
+    .leaderboard-card {
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      background: var(--card-bg);
+      overflow: hidden;
+    }
+
+    .lb-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .lb-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lb-tabs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .lb-tab {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--fg-muted);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .lb-tab.active {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: var(--fg);
+    }
+
+    .lb-body {
+      padding: 0;
+    }
+
+    .lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .lb-table th {
+      text-align: left;
+      padding: 9px 14px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--fg-muted);
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+    }
+
+    .lb-table td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lb-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .lb-table tr.me {
+      background: var(--highlight);
+      font-weight: 700;
+    }
+
+    .col-rank {
+      width: 60px;
+      font-weight: 700;
+    }
+
+    .col-score {
+      text-align: right !important;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .col-time {
+      text-align: right !important;
+      color: var(--fg-muted);
+      font-size: 11px;
+      width: 130px;
+    }
+
+    .lb-empty {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--fg-muted);
+      font-size: 13px;
+    }
+
+    .lb-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--fg-muted);
+    }
+
+    /* API Docs collapsible */
+    details.api-panel {
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      background: var(--card-bg);
+      font-size: 12px;
+    }
+
+    details.api-panel summary {
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--fg);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.api-panel summary::after {
+      content: "+";
+      font-size: 14px;
+    }
+
+    details.api-panel[open] summary::after {
+      content: "−";
+    }
+
+    .api-content {
+      padding: 0 14px 14px;
+      border-top: 1px solid var(--border);
+      color: var(--fg-muted);
+      line-height: 1.6;
+    }
+
+    .api-content pre {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 4px;
+      background: var(--highlight);
+      color: var(--fg);
+      overflow-x: auto;
+      font-size: 11.5px;
+      user-select: text;
+    }
+
+    .api-config-row {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .api-config-row input {
+      flex: 1;
+      min-width: 180px;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--fg);
+      user-select: text;
+    }
+
+    @media (max-width: 520px) {
+      .col-time {
+        display: none;
+      }
+      .top-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .player-bar {
+        justify-content: space-between;
+      }
+      .controls-bar {
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Controls -->
+    <div class="top-bar">
+      <div class="player-bar">
+        <label for="player-name">Player</label>
+        <input
+          id="player-name"
+          class="player-input"
+          type="text"
+          maxlength="20"
+          placeholder="Enter nickname..."
+          autocomplete="off"
+        />
+        <select id="player-country" class="country-select" title="Region / Flag" aria-label="Region">
+          <option value="GLOBAL">🌐 Global</option>
+          <option value="US">🇺🇸 US</option>
+          <option value="CN">🇨🇳 CN</option>
+          <option value="TW">🇹🇼 TW</option>
+          <option value="HK">🇭🇰 HK</option>
+          <option value="JP">🇯🇵 JP</option>
+          <option value="KR">🇰🇷 KR</option>
+          <option value="SG">🇸🇬 SG</option>
+          <option value="GB">🇬🇧 GB</option>
+          <option value="DE">🇩🇪 DE</option>
+          <option value="FR">🇫🇷 FR</option>
+          <option value="CA">🇨🇦 CA</option>
+          <option value="AU">🇦🇺 AU</option>
+          <option value="BR">🇧🇷 BR</option>
+          <option value="IN">🇮🇳 IN</option>
+        </select>
+      </div>
+      <div class="controls-bar">
+        <span class="status-pill" id="api-status-pill" title="Leaderboard API status">
+          <span class="status-dot" id="api-status-dot"></span>
+          <span id="api-status-text">Connecting...</span>
+        </span>
+        <button class="btn-small" id="btn-mute" type="button" title="Toggle sound">Sound: ON</button>
+        <button class="btn-small" id="btn-fullscreen" type="button" title="Toggle fullscreen">Fullscreen</button>
+      </div>
+    </div>
+
+    <!-- Mode & Ghost Bar -->
+    <div class="mode-bar">
+      <div class="mode-group">
+        <button class="mode-btn active" id="mode-daily" type="button">Daily Challenge</button>
+        <button class="mode-btn" id="mode-classic" type="button">Classic Random</button>
+        <span class="seed-badge" id="seed-badge">Seed: ----</span>
+      </div>
+      <div class="mode-group">
+        <span class="seed-badge" id="ghost-info">Ghost: None yet</span>
+        <button class="btn-small" id="btn-ghost" type="button" title="Toggle #1 ghost replay">Ghost: ON</button>
+      </div>
+    </div>
+
+    <!-- Chrome Dino Canvas -->
+    <div class="game-wrapper" id="game-wrapper">
+      <canvas id="dino-canvas" width="600" height="150"></canvas>
+      <div class="game-hint">
+        Press <span class="kbd">Space</span> / <span class="kbd">↑</span> to jump, <span class="kbd">↓</span> to duck or fast-drop (tap screen on mobile)
+      </div>
+    </div>
+
+    <!-- Last Run Result Banner -->
+    <div class="result-banner" id="result-banner">
+      <span id="result-text">Last Score: 00000</span>
+      <div class="result-actions">
+        <div class="result-ranks">
+          <span id="result-today-rank">Today: -</span>
+          <span id="result-week-rank">Week: -</span>
+          <span id="result-total-rank">Total: -</span>
+        </div>
+        <button class="btn-small" id="btn-share" type="button">Share Score</button>
+      </div>
+    </div>
+
+    <!-- Leaderboard -->
+    <div class="leaderboard-card">
+      <div class="lb-header">
+        <div class="lb-title">
+          <span>🏆 Leaderboard</span>
+          <button class="btn-small" id="btn-refresh" type="button">Refresh</button>
+        </div>
+        <div class="lb-tabs">
+          <button class="lb-tab active" data-tab="today" type="button">Today</button>
+          <button class="lb-tab" data-tab="week" type="button">This Week</button>
+          <button class="lb-tab" data-tab="total" type="button">All-Time</button>
+        </div>
+      </div>
+
+      <div class="lb-body">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th class="col-rank">Rank</th>
+              <th>Player</th>
+              <th class="col-score">Best Score</th>
+              <th class="col-time">Time</th>
+            </tr>
+          </thead>
+          <tbody id="lb-tbody">
+            <tr><td colspan="4" class="lb-empty">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="lb-footer">
+        <span id="lb-meta">0 players</span>
+        <span id="lb-date-label"></span>
+      </div>
+    </div>
+
+    <!-- Developer API Documentation & Config -->
+    <details class="api-panel">
+      <summary>Leaderboard API Reference (REST API &amp; window.DinoAPI)</summary>
+      <div class="api-content">
+        <div class="api-config-row">
+          <label for="api-url-input">API Base URL:</label>
+          <input id="api-url-input" type="text" placeholder="Leave blank for same origin, or e.g. http://localhost:3000" />
+          <button class="btn-small" id="btn-save-api" type="button">Apply</button>
+        </div>
+        <pre>REST API Endpoints (run with server.js):
+POST /api/sessions/start               # Issue one-time anti-cheat sessionId for a run
+POST /api/scores                       # Submit score { "name", "score", "country", "mode", "sessionId", "ghost" }
+GET  /api/leaderboard/today?limit=20   # Today's leaderboard (best score per player today)
+GET  /api/leaderboard/week?limit=20    # This week's leaderboard (Mon-Sun)
+GET  /api/leaderboard/total?limit=20   # All-time leaderboard (best score per player overall)
+GET  /api/ghost/today                  # Top Daily Challenge ghost replay frames
+GET  /api/stats                        # Total / week / today run &amp; player stats
+GET  /api/health                       # Health check
+
+Frontend JS API (falls back to localStorage when offline):
+const sess = await window.DinoAPI.startSession()
+await window.DinoAPI.submitScore("Alice", 1520, { country: "US", mode: "daily", sessionId: sess?.sessionId })
+await window.DinoAPI.getTodayLeaderboard(20)
+await window.DinoAPI.getWeekLeaderboard(20)
+await window.DinoAPI.getTotalLeaderboard(20)
+await window.DinoAPI.getTodayGhost()
+window.DinoAPI.setBaseUrl("http://localhost:3000")</pre>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. LEADERBOARD API MODULE (window.DinoAPI)
+       Supports both REST backend (server.js) and automatic localStorage fallback
+       ========================================================================= */
+    (function () {
+      const STORAGE_KEY_SCORES = 'chrome_dino_scores_v1';
+      const STORAGE_KEY_GHOSTS = 'chrome_dino_ghosts_v1';
+      const STORAGE_KEY_API_URL = 'chrome_dino_api_url_v1';
+
+      function getTodayDateStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function getWeekStartTimestamp() {
+        const now = new Date();
+        const day = now.getDay();
+        const diffToMonday = day === 0 ? 6 : day - 1;
+        const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMonday);
+        monday.setHours(0, 0, 0, 0);
+        return monday.getTime();
+      }
+
+      function readLocalScores() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_SCORES);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function writeLocalScores(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY_SCORES, JSON.stringify(list));
+        } catch {}
+      }
+
+      function readLocalGhosts() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_GHOSTS);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function writeLocalGhosts(obj) {
+        try {
+          localStorage.setItem(STORAGE_KEY_GHOSTS, JSON.stringify(obj));
+        } catch {}
+      }
+
+      function aggregateBestByPlayer(entries) {
+        const map = new Map();
+        for (const item of entries) {
+          const key = item.name.toLowerCase();
+          const prev = map.get(key);
+          if (!prev || item.score > prev.score || (item.score === prev.score && item.createdAt < prev.createdAt)) {
+            map.set(key, item);
+          }
+        }
+        return Array.from(map.values()).sort((a, b) => {
+          if (b.score !== a.score) return b.score - a.score;
+          return a.createdAt - b.createdAt;
+        });
+      }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const paramApi = urlParams.get('api');
+      let baseUrl = paramApi !== null
+        ? paramApi.replace(/\/+$/, '')
+        : (localStorage.getItem(STORAGE_KEY_API_URL) || '').replace(/\/+$/, '');
+
+      let mode = 'checking'; // 'online' | 'local' | 'checking'
+      const listeners = [];
+
+      function notifyMode() {
+        listeners.forEach((fn) => fn(mode));
+      }
+
+      function buildUrl(path) {
+        if (baseUrl) return `${baseUrl}${path}`;
+        if (window.location.protocol === 'file:') return null;
+        return path;
+      }
+
+      async function checkHealth() {
+        const url = buildUrl('/api/health');
+        if (!url) {
+          mode = 'local';
+          notifyMode();
+          return false;
+        }
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 2000);
+          const res = await fetch(url, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            mode = 'online';
+            notifyMode();
+            return true;
+          }
+        } catch {}
+        mode = 'local';
+        notifyMode();
+        return false;
+      }
+
+      async function startSession() {
+        const url = buildUrl('/api/sessions/start');
+        if (url && mode !== 'local') {
+          try {
+            const res = await fetch(url, { method: 'POST' });
+            if (res.ok) {
+              mode = 'online';
+              notifyMode();
+              return await res.json();
+            }
+          } catch {}
+        }
+        return { ok: true, sessionId: null, startedAt: Date.now() };
+      }
+
+      async function getTodayLeaderboard(limit = 20, date = getTodayDateStr()) {
+        const url = buildUrl(`/api/leaderboard/today?limit=${encodeURIComponent(limit)}&date=${encodeURIComponent(date)}`);
+        if (url && mode !== 'local') {
+          try {
+            const res = await fetch(url);
+            if (res.ok) {
+              mode = 'online';
+              notifyMode();
+              return await res.json();
+            }
+          } catch {}
+          mode = 'local';
+          notifyMode();
+        }
+        const all = readLocalScores().filter((s) => s.date === date);
+        const ranked = aggregateBestByPlayer(all);
+        return {
+          type: 'today',
+          date,
+          totalPlayers: ranked.length,
+          entries: ranked.slice(0, limit).map((e, i) => ({ rank: i + 1, ...e })),
+        };
+      }
+
+      async function getWeekLeaderboard(limit = 20) {
+        const url = buildUrl(`/api/leaderboard/week?limit=${encodeURIComponent(limit)}`);
+        if (url && mode !== 'local') {
+          try {
+            const res = await fetch(url);
+            if (res.ok) {
+              mode = 'online';
+              notifyMode();
+              return await res.json();
+            }
+          } catch {}
+          mode = 'local';
+          notifyMode();
+        }
+        const weekStart = getWeekStartTimestamp();
+        const all = readLocalScores().filter((s) => (s.createdAt || 0) >= weekStart);
+        const ranked = aggregateBestByPlayer(all);
+        return {
+          type: 'week',
+          weekStart,
+          totalPlayers: ranked.length,
+          entries: ranked.slice(0, limit).map((e, i) => ({ rank: i + 1, ...e })),
+        };
+      }
+
+      async function getTotalLeaderboard(limit = 20) {
+        const url = buildUrl(`/api/leaderboard/total?limit=${encodeURIComponent(limit)}`);
+        if (url && mode !== 'local') {
+          try {
+            const res = await fetch(url);
+            if (res.ok) {
+              mode = 'online';
+              notifyMode();
+              return await res.json();
+            }
+          } catch {}
+          mode = 'local';
+          notifyMode();
+        }
+        const all = readLocalScores();
+        const ranked = aggregateBestByPlayer(all);
+        return {
+          type: 'total',
+          totalPlayers: ranked.length,
+          entries: ranked.slice(0, limit).map((e, i) => ({ rank: i + 1, ...e })),
+        };
+      }
+
+      async function getTodayGhost(date = getTodayDateStr()) {
+        const url = buildUrl(`/api/ghost/today?date=${encodeURIComponent(date)}`);
+        if (url && mode !== 'local') {
+          try {
+            const res = await fetch(url);
+            if (res.ok) {
+              mode = 'online';
+              notifyMode();
+              const data = await res.json();
+              return data.ghost || null;
+            }
+          } catch {}
+        }
+        const ghosts = readLocalGhosts();
+        return ghosts[date] || null;
+      }
+
+      async function submitScore(name, score, options = {}) {
+        const cleanName = String(name || 'Anonymous Dino').trim().slice(0, 20) || 'Anonymous Dino';
+        const cleanScore = Math.max(0, Math.floor(Number(score) || 0));
+        const country = String(options.country || 'GLOBAL').toUpperCase();
+        const runMode = options.mode === 'classic' ? 'classic' : 'daily';
+        const sessionId = options.sessionId || '';
+        const ghost = Array.isArray(options.ghost) ? options.ghost : null;
+        const date = getTodayDateStr();
+
+        const url = buildUrl('/api/scores');
+        if (url && mode !== 'local') {
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: cleanName, score: cleanScore, country, mode: runMode, sessionId, ghost }),
+            });
+            const data = await res.json().catch(() => ({ ok: false }));
+            if (res.ok) {
+              mode = 'online';
+              notifyMode();
+              return data;
+            }
+            if (res.status >= 400 && res.status < 500) {
+              return data;
+            }
+          } catch {}
+          mode = 'local';
+          notifyMode();
+        }
+
+        // Local fallback
+        const all = readLocalScores();
+        const entry = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          name: cleanName,
+          country,
+          mode: runMode,
+          score: cleanScore,
+          date,
+          createdAt: Date.now(),
+        };
+        all.push(entry);
+        writeLocalScores(all);
+
+        // Save best local ghost for today's Daily Challenge
+        if (runMode === 'daily' && ghost && ghost.length > 0) {
+          const ghosts = readLocalGhosts();
+          const cur = ghosts[date];
+          if (!cur || cleanScore > cur.score) {
+            ghosts[date] = { name: cleanName, country, score: cleanScore, date, frames: ghost, updatedAt: Date.now() };
+            writeLocalGhosts(ghosts);
+          }
+        }
+
+        const weekStart = getWeekStartTimestamp();
+        const todayRanked = aggregateBestByPlayer(all.filter((s) => s.date === date));
+        const weekRanked = aggregateBestByPlayer(all.filter((s) => (s.createdAt || 0) >= weekStart));
+        const totalRanked = aggregateBestByPlayer(all);
+        const key = cleanName.toLowerCase();
+        const todayIdx = todayRanked.findIndex((e) => e.name.toLowerCase() === key);
+        const weekIdx = weekRanked.findIndex((e) => e.name.toLowerCase() === key);
+        const totalIdx = totalRanked.findIndex((e) => e.name.toLowerCase() === key);
+
+        return {
+          ok: true,
+          entry,
+          todayRank: todayIdx >= 0 ? todayIdx + 1 : null,
+          weekRank: weekIdx >= 0 ? weekIdx + 1 : null,
+          totalRank: totalIdx >= 0 ? totalIdx + 1 : null,
+          todayBest: todayIdx >= 0 ? todayRanked[todayIdx].score : cleanScore,
+          weekBest: weekIdx >= 0 ? weekRanked[weekIdx].score : cleanScore,
+          totalBest: totalIdx >= 0 ? totalRanked[totalIdx].score : cleanScore,
+        };
+      }
+
+      window.DinoAPI = {
+        getMode: () => mode,
+        getBaseUrl: () => baseUrl,
+        setBaseUrl: async (newUrl) => {
+          baseUrl = String(newUrl || '').trim().replace(/\/+$/, '');
+          localStorage.setItem(STORAGE_KEY_API_URL, baseUrl);
+          mode = 'checking';
+          notifyMode();
+          return checkHealth();
+        },
+        onModeChange: (fn) => listeners.push(fn),
+        checkHealth,
+        startSession,
+        getTodayLeaderboard,
+        getWeekLeaderboard,
+        getTotalLeaderboard,
+        getTodayGhost,
+        submitScore,
+        getTodayDateStr,
+      };
+    })();
+
+    /* =========================================================================
+       2. WEB AUDIO SYNTHESIZER (Authentic Chrome Dino Sounds)
+       ========================================================================= */
+    const SoundFX = (function () {
+      let ctx = null;
+      let muted = localStorage.getItem('chrome_dino_muted') === '1';
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration, type = 'square', startDelay = 0, gainVal = 0.08, endFreq = null) {
+        if (muted) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + startDelay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        }
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
+      }
+
+      return {
+        isMuted: () => muted,
+        toggleMute: () => {
+          muted = !muted;
+          localStorage.setItem('chrome_dino_muted', muted ? '1' : '0');
+          return muted;
+        },
+        jump: () => {
+          playTone(260, 0.08, 'square', 0, 0.06, 520);
+        },
+        score: () => {
+          playTone(587.33, 0.08, 'square', 0, 0.06);
+          playTone(880.0, 0.16, 'square', 0.085, 0.06);
+        },
+        hit: () => {
+          playTone(170, 0.12, 'sawtooth', 0, 0.09, 65);
+          playTone(110, 0.16, 'square', 0.05, 0.07, 45);
+        },
+      };
+    })();
+
+    /* =========================================================================
+       3. PIXEL ART SPRITES (Faithful Chrome T-Rex Runner 2x2 pixel grid)
+       ========================================================================= */
+    const SPRITES = {
+      // T-Rex Standing / Idle (20 x 22 -> 40 x 44 px)
+      TREX_STAND: [
+        '..........########..',
+        '.........##########.',
+        '.........##.#######.',
+        '.........##########.',
+        '.........##########.',
+        '.........#####......',
+        '.........########...',
+        '........######......',
+        '#......########.....',
+        '#.....##########.##.',
+        '##...###########..#.',
+        '###.############....',
+        '################....',
+        '###############.....',
+        '.##############.....',
+        '..############......',
+        '...##########.......',
+        '....####..###.......',
+        '....###....##.......',
+        '....##.....##.......',
+        '....##.....##.......',
+        '....###....###......',
+      ],
+      TREX_BLINK: [
+        '..........########..',
+        '.........##########.',
+        '.........##########.',
+        '.........##########.',
+        '.........##########.',
+        '.........#####......',
+        '.........########...',
+        '........######......',
+        '#......########.....',
+        '#.....##########.##.',
+        '##...###########..#.',
+        '###.############....',
+        '################....',
+        '###############.....',
+        '.##############.....',
+        '..############......',
+        '...##########.......',
+        '....####..###.......',
+        '....###....##.......',
+        '....##.....##.......',
+        '....##.....##.......',
+        '....###....###......',
+      ],
+      TREX_RUN_1: [
+        '..........########..',
+        '.........##########.',
+        '.........##.#######.',
+        '.........##########.',
+        '.........##########.',
+        '.........#####......',
+        '.........########...',
+        '........######......',
+        '#......########.....',
+        '#.....##########.##.',
+        '##...###########..#.',
+        '###.############....',
+        '################....',
+        '###############.....',
+        '.##############.....',
+        '..############......',
+        '...##########.......',
+        '....####..###.......',
+        '....###....###......',
+        '....##..............',
+        '....##..............',
+        '....###.............',
+      ],
+      TREX_RUN_2: [
+        '..........########..',
+        '.........##########.',
+        '.........##.#######.',
+        '.........##########.',
+        '.........##########.',
+        '.........#####......',
+        '.........########...',
+        '........######......',
+        '#......########.....',
+        '#.....##########.##.',
+        '##...###########..#.',
+        '###.############....',
+        '################....',
+        '###############.....',
+        '.##############.....',
+        '..############......',
+        '...##########.......',
+        '....####..###.......',
+        '....####...##.......',
+        '...........##.......',
+        '...........##.......',
+        '...........###......',
+      ],
+      TREX_CRASH: [
+        '..........########..',
+        '.........#...######.',
+        '.........#.#.######.',
+        '.........#...######.',
+        '.........##########.',
+        '.........#####......',
+        '.........########...',
+        '........######......',
+        '#......########.....',
+        '#.....##########.##.',
+        '##...###########..#.',
+        '###.############....',
+        '################....',
+        '###############.....',
+        '.##############.....',
+        '..############......',
+        '...##########.......',
+        '....####..###.......',
+        '....###....##.......',
+        '....##.....##.......',
+        '....##.....##.......',
+        '....###....###......',
+      ],
+      // T-Rex Ducking (27 x 14 -> 54 x 28 px)
+      TREX_DUCK_1: [
+        '..................########.',
+        '.................##########',
+        '.................##.#######',
+        '#...............###########',
+        '##......###################',
+        '###...#####################',
+        '#####################......',
+        '.####################......',
+        '..################.##......',
+        '...#############....#......',
+        '....####....###............',
+        '....###......###...........',
+        '....##.....................',
+        '....###....................',
+      ],
+      TREX_DUCK_2: [
+        '..................########.',
+        '.................##########',
+        '.................##.#######',
+        '#...............###########',
+        '##......###################',
+        '###...#####################',
+        '#####################......',
+        '.####################......',
+        '..################.##......',
+        '...#############....#......',
+        '....####....###............',
+        '....####.....##............',
+        '.............##............',
+        '.............###...........',
+      ],
+      // Small Cactus (8 x 17 -> 16 x 34 px)
+      CACTUS_SMALL: [
+        '...##...',
+        '..####..',
+        '..####..',
+        '..####..',
+        '#.##.#..',
+        '#.####.#',
+        '#.####.#',
+        '#.####.#',
+        '#.####.#',
+        '######.#',
+        '.#####.#',
+        '..######',
+        '..#####.',
+        '..####..',
+        '..####..',
+        '..####..',
+        '..####..',
+      ],
+      // Large Cactus (12 x 24 -> 24 x 48 px)
+      CACTUS_LARGE: [
+        '.....##.....',
+        '....####....',
+        '....####....',
+        '....####....',
+        '....####..#.',
+        '.#..####.###',
+        '###.####.###',
+        '###.####.###',
+        '###.####.###',
+        '###.####.###',
+        '###.####.###',
+        '###.####.###',
+        '########.###',
+        '.#######.###',
+        '..##########',
+        '....#######.',
+        '....####....',
+        '....####....',
+        '....####....',
+        '....####....',
+        '....####....',
+        '....####....',
+        '....####....',
+        '....####....',
+      ],
+      // Pterodactyl Wing Down (22 x 16 -> 44 x 32 px)
+      PTERO_DOWN: [
+        '......##..............',
+        '.....####.............',
+        '....######............',
+        '..########............',
+        '##########............',
+        '.....#########........',
+        '......###############.',
+        '.......#############..',
+        '........###########...',
+        '........########......',
+        '........######........',
+        '........#####.........',
+        '........####..........',
+        '........###...........',
+        '........##............',
+        '........#.............',
+      ],
+      // Pterodactyl Wing Up (22 x 16 -> 44 x 32 px)
+      PTERO_UP: [
+        '.........#............',
+        '.........##...........',
+        '.........###..........',
+        '.........####.........',
+        '.........#####........',
+        '......##.######.......',
+        '.....####.######......',
+        '....######.#####......',
+        '..##############......',
+        '################......',
+        '.....#################',
+        '......###############.',
+        '.......############...',
+        '........#########.....',
+        '......................',
+        '......................',
+      ],
+      // Cloud (23 x 7 -> 46 x 14 px)
+      CLOUD: [
+        '........######.........',
+        '......##########.......',
+        '....##############.....',
+        '..##################...',
+        '.#####################.',
+        '#######################',
+        '.#####################.',
+      ],
+      // Restart Icon (18 x 16 -> 36 x 32 px)
+      RESTART: [
+        '.....########.....',
+        '...############...',
+        '..###........###..',
+        '.##............##.',
+        '.##............##.',
+        '##.............##.',
+        '##................',
+        '##...........####.',
+        '##............###.',
+        '##.............##.',
+        '.##............##.',
+        '.##............##.',
+        '..###........###..',
+        '...############...',
+        '.....########.....',
+        '..................',
+      ],
+    };
+
+    function drawSprite(ctx, matrix, x, y, scale, color) {
+      ctx.fillStyle = color;
+      for (let r = 0; r < matrix.length; r++) {
+        const row = matrix[r];
+        for (let c = 0; c < row.length; c++) {
+          if (row[c] === '#') {
+            ctx.fillRect(Math.round(x + c * scale), Math.round(y + r * scale), scale, scale);
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       4. CHROME DINO GAME ENGINE
+       ========================================================================= */
+    const DinoGame = (function () {
+      const canvas = document.getElementById('dino-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const W = 600;
+      const H = 150;
+      const GROUND_Y = 136;
+      const SCALE = 2;
+
+      // HiDPI support
+      function setupCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+      }
+      setupCanvas();
+
+      // Game constants (tuned to match real Chrome Dino feel)
+      const INITIAL_SPEED = 6.0;
+      const MAX_SPEED = 13.5;
+      const ACCEL = 0.001;
+      const GRAVITY = 0.6;
+      const JUMP_VEL = -11.5;
+      const DROP_GRAVITY_MULT = 3.0;
+      const NIGHT_INTERVAL = 700;
+      const NIGHT_DURATION = 250;
+
+      // Deterministic seeded PRNG for Daily Challenge (mulberry32)
+      function hashString(str) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+      function createRng(seedStr) {
+        let a = hashString(seedStr) || 1;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      let gameMode = 'daily'; // 'daily' | 'classic'
+      let dailySeedStr = window.DinoAPI.getTodayDateStr();
+      let rng = createRng(dailySeedStr);
+      function rand() {
+        return gameMode === 'daily' ? rng() : Math.random();
+      }
+
+      // Ghost replay state
+      let ghostEnabled = localStorage.getItem('chrome_dino_ghost_off') !== '1';
+      let activeGhost = null; // { name, score, frames: [[d, y, dk], ...] }
+      let recordedGhost = [];
+      let ghostRecordAccum = 0;
+      let ghostCursor = 0;
+
+      // State
+      let status = 'WAITING'; // WAITING | RUNNING | GAMEOVER
+      let speed = INITIAL_SPEED;
+      let distance = 0;
+      let score = 0;
+      let highScore = Number(localStorage.getItem('chrome_dino_hi') || 0);
+      let lastMilestone = 0;
+      let flashTimer = 0;
+      let flashScore = 0;
+
+      // Night mode
+      let isNight = false;
+      let nightFade = 0; // 0 = day, 1 = night
+      let nextNightScore = NIGHT_INTERVAL;
+      let nightEndScore = 0;
+      let moonPhase = 0;
+      let moonX = 480;
+      let stars = [
+        { x: 110, y: 26, s: 2 },
+        { x: 260, y: 42, s: 2 },
+        { x: 410, y: 22, s: 2 },
+      ];
+
+      // T-Rex
+      const trex = {
+        x: 28,
+        y: GROUND_Y - 44,
+        w: 40,
+        h: 44,
+        vy: 0,
+        jumping: false,
+        ducking: false,
+        speedDrop: false,
+        animTimer: 0,
+        animFrame: 0,
+        blinkTimer: 0,
+        blinking: false,
+      };
+
+      // World objects
+      let obstacles = [];
+      let clouds = [
+        { x: 180, y: 34 },
+        { x: 430, y: 52 },
+      ];
+      let horizonBumps = [];
+      let pebbles = [];
+
+      function initHorizon() {
+        horizonBumps = [];
+        for (let x = 0; x < W + 120; x += 40 + Math.random() * 80) {
+          horizonBumps.push({
+            x,
+            w: 8 + Math.floor(Math.random() * 14),
+            h: Math.random() > 0.5 ? -2 : 2,
+          });
+        }
+        pebbles = [];
+        for (let i = 0; i < 35; i++) {
+          pebbles.push({
+            x: Math.random() * (W + 40),
+            y: GROUND_Y + 2 + Math.floor(Math.random() * 8),
+            w: 2 + Math.floor(Math.random() * 4),
+          });
+        }
+      }
+      initHorizon();
+
+      // Input state
+      const keys = { jump: false, down: false };
+      let gameOverCooldown = 0;
+      let onGameOverCallback = null;
+      let onRunStartCallback = null;
+
+      function startJump() {
+        if (status === 'WAITING') {
+          status = 'RUNNING';
+          if (gameMode === 'daily') rng = createRng(dailySeedStr);
+          recordedGhost = [];
+          ghostRecordAccum = 0;
+          ghostCursor = 0;
+          if (typeof onRunStartCallback === 'function') onRunStartCallback();
+        }
+        if (status === 'GAMEOVER') {
+          if (gameOverCooldown <= 0) restart();
+          return;
+        }
+        if (!trex.jumping) {
+          trex.jumping = true;
+          trex.ducking = false;
+          trex.speedDrop = false;
+          trex.vy = JUMP_VEL;
+          SoundFX.jump();
+        }
+      }
+
+      function endJump() {
+        if (trex.jumping && trex.vy < -5.5) {
+          trex.vy = -5.5;
+        }
+      }
+
+      function restart() {
+        status = 'RUNNING';
+        if (gameMode === 'daily') rng = createRng(dailySeedStr);
+        recordedGhost = [];
+        ghostRecordAccum = 0;
+        ghostCursor = 0;
+        speed = INITIAL_SPEED;
+        distance = 0;
+        score = 0;
+        lastMilestone = 0;
+        flashTimer = 0;
+        isNight = false;
+        nightFade = 0;
+        nextNightScore = NIGHT_INTERVAL;
+        nightEndScore = 0;
+        document.body.classList.remove('night-mode');
+
+        trex.y = GROUND_Y - 44;
+        trex.vy = 0;
+        trex.jumping = false;
+        trex.ducking = false;
+        trex.speedDrop = false;
+        obstacles = [];
+        if (typeof onRunStartCallback === 'function') onRunStartCallback();
+      }
+
+      function spawnObstacle() {
+        const allowPtero = score >= 450;
+        const r = rand();
+        let obs;
+
+        if (allowPtero && r < 0.24) {
+          // Pterodactyl at 3 classic heights: low (jump), mid (duck/jump), high (walk under)
+          const heights = [GROUND_Y - 34, GROUND_Y - 56, GROUND_Y - 82];
+          const py = heights[Math.floor(rand() * heights.length)];
+          obs = {
+            type: 'PTERO',
+            x: W + 20,
+            y: py,
+            w: 44,
+            h: 32,
+            animTimer: 0,
+            animFrame: 0,
+            speedOffset: rand() > 0.5 ? 0.8 : -0.6,
+          };
+        } else {
+          const isLarge = rand() > 0.48 && score > 80;
+          const maxCount = speed > 8 ? 3 : 2;
+          const count = 1 + Math.floor(rand() * maxCount);
+          const singleW = isLarge ? 24 : 16;
+          const singleH = isLarge ? 48 : 34;
+          const overlap = isLarge ? 2 : 1;
+          obs = {
+            type: isLarge ? 'CACTUS_LARGE' : 'CACTUS_SMALL',
+            count,
+            x: W + 20,
+            y: GROUND_Y - singleH + 2,
+            w: singleW * count - overlap * (count - 1),
+            h: singleH,
+            singleW,
+            overlap,
+          };
+        }
+
+        // Minimum gap scales with speed (just like Chrome Dino)
+        const minGap = Math.round(obs.w * 0.6 + speed * 26 + 95);
+        obs.gap = minGap + rand() * minGap * 0.65;
+        obstacles.push(obs);
+      }
+
+      function getTrexHitboxes() {
+        if (trex.ducking && !trex.jumping) {
+          return [{ x: trex.x + 6, y: trex.y + 6, w: 42, h: 20 }];
+        }
+        // Forgiving multi-box AABB matching Chrome Dino's head + body + legs
+        return [
+          { x: trex.x + 18, y: trex.y + 3, w: 18, h: 14 }, // head
+          { x: trex.x + 6, y: trex.y + 16, w: 22, h: 16 }, // torso
+          { x: trex.x + 10, y: trex.y + 32, w: 14, h: 10 }, // legs
+        ];
+      }
+
+      function getObstacleHitbox(obs) {
+        if (obs.type === 'PTERO') {
+          return { x: obs.x + 8, y: obs.y + 8, w: obs.w - 16, h: obs.h - 14 };
+        }
+        return { x: obs.x + 4, y: obs.y + 5, w: obs.w - 8, h: obs.h - 7 };
+      }
+
+      function boxesIntersect(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      }
+
+      function checkCollisions() {
+        const tBoxes = getTrexHitboxes();
+        for (const obs of obstacles) {
+          const oBox = getObstacleHitbox(obs);
+          for (const tb of tBoxes) {
+            if (boxesIntersect(tb, oBox)) return true;
+          }
+        }
+        return false;
+      }
+
+      function triggerGameOver() {
+        status = 'GAMEOVER';
+        gameOverCooldown = 18; // ~300ms prevent accidental instant restart
+        SoundFX.hit();
+        if (score > highScore) {
+          highScore = score;
+          localStorage.setItem('chrome_dino_hi', String(highScore));
+        }
+        if (typeof onGameOverCallback === 'function') {
+          onGameOverCallback(score, { mode: gameMode, ghost: recordedGhost.slice() });
+        }
+      }
+
+      function update(dt) {
+        // dt is in 60fps frame units (1.0 = 16.67ms)
+        if (status === 'WAITING') {
+          trex.blinkTimer += dt;
+          if (!trex.blinking && trex.blinkTimer > 160) {
+            trex.blinking = true;
+            trex.blinkTimer = 0;
+          } else if (trex.blinking && trex.blinkTimer > 12) {
+            trex.blinking = false;
+            trex.blinkTimer = 0;
+          }
+          return;
+        }
+
+        if (status === 'GAMEOVER') {
+          if (gameOverCooldown > 0) gameOverCooldown -= dt;
+          return;
+        }
+
+        // RUNNING
+        speed = Math.min(MAX_SPEED, speed + ACCEL * dt);
+        distance += speed * dt;
+        score = Math.floor(distance * 0.025);
+
+        // 100-point milestone chime & flash
+        const milestone = Math.floor(score / 100);
+        if (milestone > lastMilestone && score > 0) {
+          lastMilestone = milestone;
+          flashScore = milestone * 100;
+          flashTimer = 60; // ~1 second flashing
+          SoundFX.score();
+        }
+        if (flashTimer > 0) flashTimer -= dt;
+
+        // Night mode cycle
+        if (!isNight && score >= nextNightScore) {
+          isNight = true;
+          nightEndScore = score + NIGHT_DURATION;
+          moonPhase = (moonPhase + 1) % 7;
+          moonX = 460 + Math.random() * 80;
+          document.body.classList.add('night-mode');
+        } else if (isNight && score >= nightEndScore) {
+          isNight = false;
+          nextNightScore = score + NIGHT_INTERVAL;
+          document.body.classList.remove('night-mode');
+        }
+        const targetFade = isNight ? 1 : 0;
+        nightFade += (targetFade - nightFade) * Math.min(1, 0.05 * dt);
+
+        // T-Rex physics
+        if (trex.jumping) {
+          trex.speedDrop = keys.down;
+          const grav = trex.speedDrop ? GRAVITY * DROP_GRAVITY_MULT : GRAVITY;
+          trex.y += trex.vy * dt;
+          trex.vy += grav * dt;
+
+          const groundTop = trex.speedDrop && keys.down ? GROUND_Y - 28 : GROUND_Y - 44;
+          if (trex.y >= groundTop) {
+            trex.jumping = false;
+            trex.vy = 0;
+            trex.ducking = keys.down;
+            trex.y = trex.ducking ? GROUND_Y - 28 : GROUND_Y - 44;
+          }
+        } else {
+          trex.ducking = keys.down;
+          trex.y = trex.ducking ? GROUND_Y - 28 : GROUND_Y - 44;
+          trex.animTimer += dt;
+          if (trex.animTimer >= 6) {
+            trex.animTimer = 0;
+            trex.animFrame = 1 - trex.animFrame;
+          }
+        }
+
+        // Scroll horizon
+        for (const b of horizonBumps) {
+          b.x -= speed * dt;
+          if (b.x + b.w < 0) {
+            b.x = W + 20 + Math.random() * 90;
+          }
+        }
+        for (const p of pebbles) {
+          p.x -= speed * dt;
+          if (p.x + p.w < 0) {
+            p.x = W + Math.random() * 40;
+            p.y = GROUND_Y + 2 + Math.floor(Math.random() * 8);
+          }
+        }
+
+        // Scroll clouds
+        for (const c of clouds) {
+          c.x -= speed * 0.2 * dt;
+          if (c.x < -60) {
+            c.x = W + 30 + Math.random() * 140;
+            c.y = 20 + Math.random() * 52;
+          }
+        }
+
+        // Moon & Stars drift
+        if (nightFade > 0.01) {
+          moonX -= 0.15 * dt;
+          if (moonX < -30) moonX = W + 20;
+          for (const s of stars) {
+            s.x -= 0.25 * dt;
+            if (s.x < -10) {
+              s.x = W + 10 + Math.random() * 50;
+              s.y = 18 + Math.random() * 55;
+            }
+          }
+        }
+
+        // Obstacles
+        if (obstacles.length === 0) {
+          if (distance > 180) spawnObstacle();
+        } else {
+          const last = obstacles[obstacles.length - 1];
+          if (W - (last.x + last.w) >= last.gap) {
+            spawnObstacle();
+          }
+        }
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const obs = obstacles[i];
+          const obsSpeed = obs.type === 'PTERO' ? speed + obs.speedOffset : speed;
+          obs.x -= obsSpeed * dt;
+          if (obs.type === 'PTERO') {
+            obs.animTimer += dt;
+            if (obs.animTimer >= 10) {
+              obs.animTimer = 0;
+              obs.animFrame = 1 - obs.animFrame;
+            }
+          }
+          if (obs.x + obs.w < -20) {
+            obstacles.splice(i, 1);
+          }
+        }
+
+        if (checkCollisions()) {
+          triggerGameOver();
+          return;
+        }
+
+        // Record ghost frame (~every 3 frames, capped at 3000 samples)
+        ghostRecordAccum += dt;
+        if (ghostRecordAccum >= 3 && recordedGhost.length < 3000) {
+          ghostRecordAccum = 0;
+          recordedGhost.push([Math.round(distance), Math.round(trex.y), trex.ducking ? 1 : 0]);
+        }
+      }
+
+      function lerpChannel(a, b, t) {
+        return Math.round(a + (b - a) * t);
+      }
+
+      function getPalette() {
+        // Day: bg #f7f7f7 (247,247,247), fg #535353 (83,83,83)
+        // Night: bg #202124 (32,33,36), fg #e0e0e0 (224,224,224)
+        const t = nightFade;
+        const bgR = lerpChannel(247, 32, t);
+        const bgG = lerpChannel(247, 33, t);
+        const bgB = lerpChannel(247, 36, t);
+        const fgR = lerpChannel(83, 224, t);
+        const fgG = lerpChannel(83, 224, t);
+        const fgB = lerpChannel(83, 224, t);
+        const mutedR = lerpChannel(180, 95, t);
+        const mutedG = lerpChannel(180, 99, t);
+        const mutedB = lerpChannel(180, 104, t);
+        return {
+          bg: `rgb(${bgR},${bgG},${bgB})`,
+          fg: `rgb(${fgR},${fgG},${fgB})`,
+          muted: `rgb(${mutedR},${mutedG},${mutedB})`,
+        };
+      }
+
+      function drawMoon(x, y, phase, fg, bg) {
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(x, y, 10, 0, Math.PI * 2);
+        ctx.fill();
+        if (phase !== 3) {
+          ctx.fillStyle = bg;
+          const offset = phase < 3 ? 5 : -5;
+          ctx.beginPath();
+          ctx.arc(x + offset, y - 1, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function render() {
+        const pal = getPalette();
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Night sky elements
+        if (nightFade > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = nightFade;
+          ctx.fillStyle = pal.fg;
+          for (const s of stars) {
+            ctx.fillRect(Math.round(s.x), Math.round(s.y), s.s, s.s);
+            ctx.fillRect(Math.round(s.x - 2), Math.round(s.y + 1), 6, 1);
+            ctx.fillRect(Math.round(s.x + 1), Math.round(s.y - 2), 1, 6);
+          }
+          drawMoon(moonX, 34, moonPhase, pal.fg, pal.bg);
+          ctx.restore();
+        }
+
+        // Clouds
+        for (const c of clouds) {
+          drawSprite(ctx, SPRITES.CLOUD, c.x, c.y, 2, pal.muted);
+        }
+
+        // Horizon ground line
+        ctx.fillStyle = pal.fg;
+        ctx.fillRect(0, GROUND_Y, W, 1);
+        for (const b of horizonBumps) {
+          ctx.fillStyle = pal.bg;
+          ctx.fillRect(Math.round(b.x), GROUND_Y, b.w, 1);
+          ctx.fillStyle = pal.fg;
+          ctx.fillRect(Math.round(b.x), GROUND_Y + b.h, b.w, 1);
+          ctx.fillRect(Math.round(b.x), GROUND_Y + Math.min(0, b.h), 1, Math.abs(b.h) + 1);
+          ctx.fillRect(Math.round(b.x + b.w), GROUND_Y + Math.min(0, b.h), 1, Math.abs(b.h) + 1);
+        }
+        ctx.fillStyle = pal.fg;
+        for (const p of pebbles) {
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.w, 1);
+        }
+
+        // Obstacles
+        for (const obs of obstacles) {
+          if (obs.type === 'PTERO') {
+            const spr = obs.animFrame === 0 ? SPRITES.PTERO_DOWN : SPRITES.PTERO_UP;
+            drawSprite(ctx, spr, obs.x, obs.y, SCALE, pal.fg);
+          } else {
+            const spr = obs.type === 'CACTUS_LARGE' ? SPRITES.CACTUS_LARGE : SPRITES.CACTUS_SMALL;
+            for (let i = 0; i < obs.count; i++) {
+              const cx = obs.x + i * (obs.singleW - obs.overlap);
+              drawSprite(ctx, spr, cx, obs.y, SCALE, pal.fg);
+            }
+          }
+        }
+
+        // Ghost Replay T-Rex (in Daily Challenge when enabled)
+        if (
+          ghostEnabled &&
+          gameMode === 'daily' &&
+          status === 'RUNNING' &&
+          activeGhost &&
+          Array.isArray(activeGhost.frames) &&
+          activeGhost.frames.length > 1
+        ) {
+          const frames = activeGhost.frames;
+          while (ghostCursor < frames.length - 2 && frames[ghostCursor + 1][0] < distance) {
+            ghostCursor++;
+          }
+          const lastFrame = frames[frames.length - 1];
+          if (distance <= lastFrame[0]) {
+            const f0 = frames[ghostCursor];
+            const f1 = frames[Math.min(ghostCursor + 1, frames.length - 1)];
+            const span = Math.max(1, f1[0] - f0[0]);
+            const t = Math.max(0, Math.min(1, (distance - f0[0]) / span));
+            const gy = f0[1] + (f1[1] - f0[1]) * t;
+            const gDuck = f0[2] === 1;
+            const gSprite = gDuck
+              ? trex.animFrame === 0
+                ? SPRITES.TREX_DUCK_1
+                : SPRITES.TREX_DUCK_2
+              : gy < GROUND_Y - 46
+              ? SPRITES.TREX_STAND
+              : trex.animFrame === 0
+              ? SPRITES.TREX_RUN_1
+              : SPRITES.TREX_RUN_2;
+
+            ctx.save();
+            ctx.globalAlpha = 0.28;
+            drawSprite(ctx, gSprite, trex.x, gy, SCALE, pal.fg);
+            ctx.font = 'bold 9px ui-monospace, Menlo, Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = pal.fg;
+            ctx.fillText('#1 ' + String(activeGhost.name || 'GHOST').slice(0, 10), trex.x + 20, Math.max(8, gy - 11));
+            ctx.restore();
+          }
+        }
+
+        // T-Rex
+        let trexSprite = SPRITES.TREX_STAND;
+        if (status === 'GAMEOVER') {
+          trexSprite = SPRITES.TREX_CRASH;
+        } else if (status === 'WAITING') {
+          trexSprite = trex.blinking ? SPRITES.TREX_BLINK : SPRITES.TREX_STAND;
+        } else if (trex.jumping) {
+          trexSprite = SPRITES.TREX_STAND;
+        } else if (trex.ducking) {
+          trexSprite = trex.animFrame === 0 ? SPRITES.TREX_DUCK_1 : SPRITES.TREX_DUCK_2;
+        } else {
+          trexSprite = trex.animFrame === 0 ? SPRITES.TREX_RUN_1 : SPRITES.TREX_RUN_2;
+        }
+        drawSprite(ctx, trexSprite, trex.x, trex.y, SCALE, pal.fg);
+
+        // Score HUD (top right)
+        ctx.font = 'bold 14px ui-monospace, Menlo, Consolas, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+
+        const displayScore = flashTimer > 0 ? flashScore : score;
+        const showScoreText = flashTimer <= 0 || Math.floor(flashTimer / 8) % 2 === 0;
+
+        if (highScore > 0) {
+          ctx.fillStyle = pal.muted;
+          ctx.fillText('HI ' + String(highScore).padStart(5, '0'), W - 76, 12);
+        }
+        if (showScoreText) {
+          ctx.fillStyle = pal.fg;
+          ctx.fillText(String(displayScore).padStart(5, '0'), W - 12, 12);
+        }
+
+        // Waiting prompt
+        if (status === 'WAITING') {
+          ctx.fillStyle = pal.muted;
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 13px ui-monospace, Menlo, Consolas, monospace';
+          ctx.fillText('PRESS SPACE TO PLAY', W / 2, 62);
+        }
+
+        // Game Over overlay (classic Chrome Dino style)
+        if (status === 'GAMEOVER') {
+          ctx.fillStyle = pal.fg;
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 18px ui-monospace, Menlo, Consolas, monospace';
+          ctx.fillText('G A M E   O V E R', W / 2, 42);
+          drawSprite(ctx, SPRITES.RESTART, W / 2 - 18, 72, 2, pal.fg);
+        }
+      }
+
+      // Main loop (delta-time normalized to 60fps)
+      let lastTime = performance.now();
+      function loop(now) {
+        const dtMs = Math.min(now - lastTime, 50);
+        lastTime = now;
+        const dt = dtMs / (1000 / 60);
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+
+      // Keyboard controls (ignore when typing in input)
+      function isTypingTarget(el) {
+        return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (isTypingTarget(e.target)) return;
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          e.preventDefault();
+          keys.jump = true;
+          startJump();
+        } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          e.preventDefault();
+          keys.down = true;
+        } else if (e.code === 'Enter' && status === 'GAMEOVER') {
+          e.preventDefault();
+          if (gameOverCooldown <= 0) restart();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          keys.jump = false;
+          endJump();
+        } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          keys.down = false;
+        }
+      });
+
+      // Pointer / Touch controls on canvas
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        startJump();
+      });
+      canvas.addEventListener('pointerup', () => {
+        endJump();
+      });
+
+      return {
+        onRunStart: (cb) => {
+          onRunStartCallback = cb;
+        },
+        onGameOver: (cb) => {
+          onGameOverCallback = cb;
+        },
+        setMode: (m) => {
+          gameMode = m === 'classic' ? 'classic' : 'daily';
+          if (status !== 'WAITING') {
+            status = 'WAITING';
+            obstacles = [];
+            distance = 0;
+            score = 0;
+            trex.y = GROUND_Y - 44;
+            trex.vy = 0;
+            trex.jumping = false;
+            trex.ducking = false;
+          }
+        },
+        getMode: () => gameMode,
+        getDailySeed: () => dailySeedStr,
+        setGhostEnabled: (enabled) => {
+          ghostEnabled = Boolean(enabled);
+          localStorage.setItem('chrome_dino_ghost_off', ghostEnabled ? '0' : '1');
+        },
+        isGhostEnabled: () => ghostEnabled,
+        setActiveGhost: (g) => {
+          activeGhost = g || null;
+        },
+        getScore: () => score,
+        getHighScore: () => highScore,
+        restart,
+      };
+    })();
+
+    /* =========================================================================
+       5. UI WIRING (Player Name, Region, Fullscreen, Leaderboard, Anti-Cheat)
+       ========================================================================= */
+    (function () {
+      const FLAGS = {
+        GLOBAL: '🌐', US: '🇺🇸', CN: '🇨🇳', TW: '🇹🇼', HK: '🇭🇰',
+        JP: '🇯🇵', KR: '🇰🇷', SG: '🇸🇬', GB: '🇬🇧', DE: '🇩🇪',
+        FR: '🇫🇷', CA: '🇨🇦', AU: '🇦🇺', BR: '🇧🇷', IN: '🇮🇳',
+      };
+
+      const nameInput = document.getElementById('player-name');
+      const countrySelect = document.getElementById('player-country');
+      const statusDot = document.getElementById('api-status-dot');
+      const statusText = document.getElementById('api-status-text');
+      const btnMute = document.getElementById('btn-mute');
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const gameWrapper = document.getElementById('game-wrapper');
+      const modeDailyBtn = document.getElementById('mode-daily');
+      const modeClassicBtn = document.getElementById('mode-classic');
+      const seedBadge = document.getElementById('seed-badge');
+      const ghostInfo = document.getElementById('ghost-info');
+      const btnGhost = document.getElementById('btn-ghost');
+      const btnShare = document.getElementById('btn-share');
+      const btnRefresh = document.getElementById('btn-refresh');
+      const lbTbody = document.getElementById('lb-tbody');
+      const lbMeta = document.getElementById('lb-meta');
+      const lbDateLabel = document.getElementById('lb-date-label');
+      const tabs = document.querySelectorAll('.lb-tab');
+      const resultBanner = document.getElementById('result-banner');
+      const resultText = document.getElementById('result-text');
+      const resultTodayRank = document.getElementById('result-today-rank');
+      const resultWeekRank = document.getElementById('result-week-rank');
+      const resultTotalRank = document.getElementById('result-total-rank');
+      const apiUrlInput = document.getElementById('api-url-input');
+      const btnSaveApi = document.getElementById('btn-save-api');
+
+      let activeTab = 'today';
+      let currentSessionPromise = null;
+      let lastShareText = '';
+
+      // Mode & Ghost controls
+      function renderModeBar() {
+        const isDaily = DinoGame.getMode() === 'daily';
+        modeDailyBtn.classList.toggle('active', isDaily);
+        modeClassicBtn.classList.toggle('active', !isDaily);
+        seedBadge.textContent = isDaily ? `Seed: ${DinoGame.getDailySeed()}` : 'Random Map';
+        btnGhost.textContent = DinoGame.isGhostEnabled() ? 'Ghost: ON' : 'Ghost: OFF';
+      }
+      renderModeBar();
+
+      modeDailyBtn.addEventListener('click', () => {
+        DinoGame.setMode('daily');
+        renderModeBar();
+        modeDailyBtn.blur();
+      });
+      modeClassicBtn.addEventListener('click', () => {
+        DinoGame.setMode('classic');
+        renderModeBar();
+        modeClassicBtn.blur();
+      });
+      btnGhost.addEventListener('click', () => {
+        DinoGame.setGhostEnabled(!DinoGame.isGhostEnabled());
+        renderModeBar();
+        btnGhost.blur();
+      });
+
+      async function loadTodayGhost() {
+        const g = await window.DinoAPI.getTodayGhost();
+        DinoGame.setActiveGhost(g);
+        if (g && g.frames && g.frames.length > 0) {
+          ghostInfo.textContent = `#1 Ghost: ${g.name} (${String(g.score).padStart(5, '0')})`;
+        } else {
+          ghostInfo.textContent = 'Ghost: None yet';
+        }
+      }
+
+      btnShare.addEventListener('click', async () => {
+        if (!lastShareText) return;
+        try {
+          await navigator.clipboard.writeText(lastShareText);
+          btnShare.textContent = 'Copied!';
+          setTimeout(() => {
+            btnShare.textContent = 'Share Score';
+          }, 1600);
+        } catch {
+          window.prompt('Copy your score:', lastShareText);
+        }
+        btnShare.blur();
+      });
+
+      // Restore player name & country
+      const savedName = localStorage.getItem('chrome_dino_player_name') || `Dino#${Math.floor(100 + Math.random() * 900)}`;
+      nameInput.value = savedName;
+      nameInput.addEventListener('input', () => {
+        localStorage.setItem('chrome_dino_player_name', nameInput.value.trim());
+      });
+      nameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') nameInput.blur();
+      });
+
+      const savedCountry = localStorage.getItem('chrome_dino_player_country') || 'GLOBAL';
+      if (FLAGS[savedCountry]) countrySelect.value = savedCountry;
+      countrySelect.addEventListener('change', () => {
+        localStorage.setItem('chrome_dino_player_country', countrySelect.value);
+        countrySelect.blur();
+      });
+
+      // Mute button
+      function renderMuteBtn() {
+        btnMute.textContent = SoundFX.isMuted() ? 'Sound: OFF' : 'Sound: ON';
+      }
+      renderMuteBtn();
+      btnMute.addEventListener('click', () => {
+        SoundFX.toggleMute();
+        renderMuteBtn();
+        btnMute.blur();
+      });
+
+      // Fullscreen button
+      function updateFullscreenBtn() {
+        btnFullscreen.textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen';
+      }
+      btnFullscreen.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          gameWrapper.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+        btnFullscreen.blur();
+      });
+      document.addEventListener('fullscreenchange', updateFullscreenBtn);
+
+      // API status indicator
+      window.DinoAPI.onModeChange((mode) => {
+        statusDot.className = 'status-dot ' + (mode === 'online' ? 'online' : mode === 'local' ? 'local' : '');
+        statusText.textContent =
+          mode === 'online' ? 'API Connected' : mode === 'local' ? 'Local Mode' : 'Connecting...';
+      });
+
+      apiUrlInput.value = window.DinoAPI.getBaseUrl();
+      btnSaveApi.addEventListener('click', async () => {
+        await window.DinoAPI.setBaseUrl(apiUrlInput.value);
+        await loadLeaderboard();
+      });
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatTime(ts, showDate) {
+        if (!ts) return '-';
+        const d = new Date(ts);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        if (!showDate) return `${hh}:${mm}`;
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${m}/${day} ${hh}:${mm}`;
+      }
+
+      async function loadLeaderboard() {
+        lbTbody.innerHTML = '<tr><td colspan="4" class="lb-empty">Loading...</td></tr>';
+        let data;
+        if (activeTab === 'today') {
+          data = await window.DinoAPI.getTodayLeaderboard(20);
+        } else if (activeTab === 'week') {
+          data = await window.DinoAPI.getWeekLeaderboard(20);
+        } else {
+          data = await window.DinoAPI.getTotalLeaderboard(20);
+        }
+
+        const me = (nameInput.value || '').trim().toLowerCase();
+        const count = data.totalPlayers || 0;
+        lbMeta.textContent = `${count} ${count === 1 ? 'player' : 'players'}`;
+        if (activeTab === 'today') {
+          lbDateLabel.textContent = `Today: ${data.date || window.DinoAPI.getTodayDateStr()}`;
+        } else if (activeTab === 'week') {
+          lbDateLabel.textContent = 'This Week (Mon–Sun)';
+        } else {
+          lbDateLabel.textContent = 'All-Time Best';
+        }
+
+        if (!data.entries || data.entries.length === 0) {
+          lbTbody.innerHTML = '<tr><td colspan="4" class="lb-empty">No scores yet. Be the first to play!</td></tr>';
+          return;
+        }
+
+        lbTbody.innerHTML = data.entries
+          .map((item) => {
+            const isMe = me && item.name.toLowerCase() === me;
+            const medal = item.rank === 1 ? '🥇' : item.rank === 2 ? '🥈' : item.rank === 3 ? '🥉' : `#${item.rank}`;
+            const flag = FLAGS[item.country] || FLAGS.GLOBAL;
+            return `
+              <tr class="${isMe ? 'me' : ''}">
+                <td class="col-rank">${medal}</td>
+                <td><span class="flag-badge">${flag}</span>${escapeHtml(item.name)}${isMe ? ' (You)' : ''}</td>
+                <td class="col-score">${String(item.score).padStart(5, '0')}</td>
+                <td class="col-time">${formatTime(item.createdAt, activeTab !== 'today')}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      // Tabs
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          activeTab = tab.dataset.tab;
+          loadLeaderboard();
+          tab.blur();
+        });
+      });
+
+      btnRefresh.addEventListener('click', () => {
+        loadLeaderboard();
+        btnRefresh.blur();
+      });
+
+      // Start anti-cheat session when a run begins
+      DinoGame.onRunStart(() => {
+        currentSessionPromise = window.DinoAPI.startSession().catch(() => null);
+      });
+
+      // Auto-submit score on Game Over
+      DinoGame.onGameOver(async (finalScore, meta) => {
+        if (finalScore <= 0) return;
+        const playerName = nameInput.value.trim() || 'Anonymous Dino';
+        const country = countrySelect.value || 'GLOBAL';
+        const runMode = meta?.mode || 'daily';
+        const ghostFrames = runMode === 'daily' ? meta?.ghost : null;
+        const sess = currentSessionPromise ? await currentSessionPromise : null;
+        currentSessionPromise = null;
+
+        const res = await window.DinoAPI.submitScore(playerName, finalScore, {
+          country,
+          mode: runMode,
+          sessionId: sess?.sessionId || '',
+          ghost: ghostFrames,
+        });
+        if (res && res.ok) {
+          const scoreStr = String(finalScore).padStart(5, '0');
+          resultBanner.classList.add('show');
+          resultText.textContent = `${playerName} scored: ${scoreStr}`;
+          resultTodayRank.textContent = `Today: ${res.todayRank ? '#' + res.todayRank : '-'}`;
+          resultWeekRank.textContent = `Week: ${res.weekRank ? '#' + res.weekRank : '-'}`;
+          resultTotalRank.textContent = `Total: ${res.totalRank ? '#' + res.totalRank : '-'}`;
+          const modeLabel = runMode === 'daily' ? `Daily (${DinoGame.getDailySeed()})` : 'Classic';
+          lastShareText = `🦖 Chrome Dino ${modeLabel} | Score: ${scoreStr} | Today #${res.todayRank || '-'} | All-Time #${res.totalRank || '-'} — Can you beat me?`;
+          await Promise.all([loadLeaderboard(), loadTodayGhost()]);
+        }
+      });
+
+      // Init
+      window.DinoAPI.checkHealth().then(() => Promise.all([loadLeaderboard(), loadTodayGhost()]));
+    })();
+  </script>
+</body>
+</html>

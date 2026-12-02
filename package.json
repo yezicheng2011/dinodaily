@@ -1,0 +1,21 @@
+{
+  "name": "chrome-dino-leaderboard",
+  "version": "1.0.0",
+  "description": "Chrome Dino-style runner with today, weekly, and all-time leaderboards",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "Apache-2.0",
+  "homepage": "https://dinodaily.org/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yezicheng2011/dinodaily.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yezicheng2011/dinodaily/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

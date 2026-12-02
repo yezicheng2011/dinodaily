@@ -1,0 +1,32 @@
+# Runtime leaderboard and ghost data (created after the first submitted score)
+scores.json
+ghosts.json
+*.tmp
+
+# Dependencies (the server has none today; keep this ignored if any are added later)
+node_modules/
+
+# Environment and secrets
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+certs/
+**/certs/
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+__MACOSX/
+._*
+*~
+.idea/
+.vscode/
+
+# Logs
+*.log
+npm-debug.log*
